@@ -1,7 +1,7 @@
 # User guide
 
-The [README](../README.md) shows every step with pictures. This page is the short version, with some
-extra tips.
+The short version, with some extra tips. Longer explanations are in [Installation](01-getting-started/installation.md)
+and [First run](01-getting-started/first-run.md).
 
 ## Install on Windows
 1. Double-click `TezLoad-Setup.exe`. If Windows shows "Windows protected your PC", click **More
@@ -15,7 +15,7 @@ extra tips.
 2. Run `sudo apt install ./tezload_*_amd64.deb`.
 3. Open **TezLoad** from the list of programs.
 
-What is different on Ubuntu: [README, section 21](../README.md#21-ubuntu).
+What is different on Ubuntu: [Installation](01-getting-started/installation.md#ubuntu).
 
 ## Add the extension in Chrome or Brave
 1. Open `chrome://extensions` or `brave://extensions`.
@@ -31,6 +31,21 @@ What is different on Ubuntu: [README, section 21](../README.md#21-ubuntu).
 TezLoad does not save these downloads in its list, and forgets them when it closes. The finished files
 stay in your folder. An unfinished private download is deleted when TezLoad closes.
 
+## Your first download
+
+```
+  click a download in the browser
+        |
+        v
+  TezLoad asks: name and folder --> Download now
+        |
+        v
+  progress window --> Pause / Resume whenever you want
+        |
+        v
+  Open file, or Show in folder
+```
+
 ## If something does not work
 
 | Problem | What to do |
@@ -43,7 +58,7 @@ stay in your folder. An unfinished private download is deleted when TezLoad clos
 | A question about a program file | TezLoad asks before it opens a program that has no internet mark, and on Ubuntu before every program. Open it only if you know where it comes from |
 | No connection on Ubuntu | A browser from Snap or Flatpak cannot connect. Use the `.deb` from the website of the browser |
 
-More problems and answers: [README, section 15](../README.md#15-common-problems).
+More problems and answers: [Troubleshooting](troubleshooting.md).
 
 ## Keyboard shortcuts
 

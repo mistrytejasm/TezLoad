@@ -101,6 +101,20 @@ What a person must check is in [MANUAL_TESTS.md](MANUAL_TESTS.md).
 | E9 | First-run wizard: folder, theme, extension setup with a live "Connected" check | PASS | All steps with a live "Connected" line (test_dialogs.py). On a real new installation: by hand |
 | E10 | Keyboard use and screen reader names | PASS | Every control has a name and can be reached with the keyboard (test_main_window.py). A real screen reader: NOT TESTED |
 
+## How to read the results
+
+```
+  Was the test run? --no--> NOT TESTED (with the reason)
+        |
+       yes
+        v
+  Did it do what was expected? --no--> FAIL
+        |
+       yes, and somebody saw it
+        v
+      PASS
+```
+
 ## Speed comparison (Phase 1)
 Run with `python -m tests.speed` on 2026-12-27. Server and engine were on the same PC, so this shows
 how the engine behaves, not real internet speed.

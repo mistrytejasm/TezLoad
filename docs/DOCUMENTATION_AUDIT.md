@@ -5,6 +5,19 @@ Date: 2026-12-27. Compared with the source at commit `e6cd98b`. Only documents w
 "Verified" here means: read in the source, or run and seen. What was not checked is listed under
 [Remaining unknowns](#remaining-unknowns).
 
+**Note:** the README was written again after this audit. Where a row below names `README.md`, it means the
+older, longer one. Its details are now in the documents listed in [README.md](README.md).
+
+```
+  every document --> compare with the source --> right? --yes--> verified
+                                                   |
+                                                   no
+                                                   v
+                                  correct the document, test the steps
+                                                   |
+                                  needs a change of the source? --> left open
+```
+
 ## Summary
 
 | | |

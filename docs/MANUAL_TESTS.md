@@ -38,6 +38,16 @@ Do every check once in Chrome and once in Brave.
 | 21 | Use Hindi and Gujarati | The texts sound natural | NOT TESTED |
 | 22 | Use Windows Narrator (Ctrl+Windows+Enter) in the main window | It reads the buttons and the downloads | NOT TESTED |
 
+## The order of the checks
+
+```
+  install --> connect the browser --> first download --> video
+                                                           |
+  uninstall <-- update <-- tray, sleep, shutdown <---------+
+
+  each check:  do it --> compare with "You should see" --> PASS or FAIL
+```
+
 ## Installer
 
 | No. | Do this | You should see | Result |

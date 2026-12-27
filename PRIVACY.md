@@ -15,7 +15,7 @@ TezLoad has no server, no account, no ads and no tracking. The author receives n
 
 Downloads from a private window are not saved in the list. The Windows uninstaller asks if it
 should delete the list, settings, log and logins. On Ubuntu you delete them yourself:
-[README, section 21](README.md#21-ubuntu). The settings of the extension go away when you remove it from the
+[What stays on Ubuntu](docs/01-getting-started/installation.md#what-stays-on-ubuntu). The settings of the extension go away when you remove it from the
 browser. An exported list stays until you delete it.
 
 ## What the extension reads, and why
