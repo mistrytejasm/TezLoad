@@ -5,6 +5,8 @@ import errno
 import hashlib
 import os
 import re
+import secrets
+import shutil
 import sys
 import threading
 import time
@@ -88,6 +90,51 @@ def reserve(folder: Path, name: str, overwrite: bool = False) -> tuple[str, Path
     except OSError as err:
         raise disk_error(err) from err
     raise DownloadError(ErrorCode.DISK_ERROR, "Could not find a free file name")
+
+
+_PRIVATE = re.compile(r"~tezload-[0-9a-f]{12}" + re.escape(PART))
+
+
+def private_name() -> str:
+    """For unfinished files of private windows: says nothing about the content, and can be found
+    again after a crash."""
+    return f"~tezload-{secrets.token_hex(6)}{PART}"
+
+
+def reserve_private(folder: Path) -> Path:
+    part = folder / private_name()
+    try:
+        folder.mkdir(parents=True, exist_ok=True)
+        part.touch(exist_ok=False)
+    except OSError as err:
+        raise disk_error(err) from err
+    return part
+
+
+def private_parts(folders: list[Path]) -> list[Path]:
+    found = []
+    for folder in dict.fromkeys(folders):
+        try:
+            found += [path for path in folder.iterdir() if _PRIVATE.fullmatch(path.name)]
+        except OSError:
+            pass  # not there, or the drive is not connected
+    return found
+
+
+def delete_private(path: Path) -> None:
+    if not _PRIVATE.fullmatch(path.name) or path.is_symlink() or path.is_junction():
+        return
+    try:
+        shutil.rmtree(path) if path.is_dir() else path.unlink()
+    except OSError:
+        pass  # in use; the next start tries again
+
+
+def copy_safely(old: Path, new: Path) -> None:
+    """The copy is really on the disk when this returns."""
+    shutil.copyfile(old, new)
+    with open(new, "r+b") as file:
+        os.fsync(file.fileno())
 
 
 def move_to_final(part: Path, folder: Path, name: str, overwrite: bool = False) -> Path:

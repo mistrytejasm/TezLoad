@@ -55,7 +55,7 @@ async function handle(item, name) {
     await notPaused(item.id); // already finished
     return;
   }
-  const clock = { over: false };
+  const clock = { over: false, began: Date.now() }; // the browser continues 5 seconds after this
   let accepted = false;
   try {
     accepted = await within(offer(item, name, settings, clock), LIMITS.reply);
@@ -86,7 +86,7 @@ async function offer(item, name, settings, clock) {
   if (now?.state !== "in_progress") return false;
   if (clock.over) return false; // the browser already continued, so the app must not start too
   const reply = await askApp("add_download", {
-    ...file, userAgent: navigator.userAgent, cookies, private: item.incognito === true, sentAt: Date.now(),
+    ...file, userAgent: navigator.userAgent, cookies, private: item.incognito === true, sentAt: clock.began,
   });
   return reply.ok && reply.data.accepted === true;
 }

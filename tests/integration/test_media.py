@@ -331,6 +331,21 @@ async def test_pause_stops_everything_and_resume_continues(rig, site):
     assert not [hit for hit in site.hits[seen:] if hit.path == "/hls/v432_000.ts"]
 
 
+async def test_another_version_is_never_joined_to_the_old_one(rig, site, samples):
+    """The site replaced the video during the pause."""
+    old = site.resources["/plain/both.mp4"]
+    old.rate = 60_000
+    item = await start(rig, site.url("/plain/both.mp4"))
+    await rig.reach(item, 50_000, timeout=30)
+    await rig.manager.pause(item.id)
+    fresh = (samples / "source.mp4").read_bytes()
+    assert len(fresh) != len(old.data)
+    site.add("/plain/both.mp4", fresh, content_type="video/mp4", etag='"v2"')
+    await rig.manager.resume(item.id)
+    await rig.manager.wait(item.id)
+    assert finished(rig, item).read_bytes() == fresh
+
+
 async def test_half_converted_file_is_never_used(rig, site):
     """The app was ended in the middle of a conversion."""
     url = site.url("/plain/both.mp4")

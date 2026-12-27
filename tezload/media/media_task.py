@@ -34,7 +34,7 @@ from tezload.media.process import (
 from tezload.media.tools import Tools, find_tools
 
 _NOTE = "tezload.json"  # marks a folder as ours, and lists the parts that are complete
-_FOLDER = re.compile(r" \[[0-9a-f]{12}\]" + re.escape(PART_SUFFIX) + "$")
+_FOLDER = re.compile(r"( \[[0-9a-f]{12}\]|^~tezload-[0-9a-f]{12})" + re.escape(PART_SUFFIX) + "$")
 _HALF_PIECE = re.compile(r"-Frag\d+\.part$")
 _MARK = "TEZLOAD-"
 _CONVERT = {"mp3", "m4a", "flac", "wav"}
@@ -44,6 +44,10 @@ _LIMIT_CHECK = 0.5
 _NUMBERS = "{format_id,height,width,vcodec,acodec,tbr,filesize,filesize_approx}"
 
 
+class _Replaced(Exception):
+    """The site now has another version of a stream that was partly downloaded before."""
+
+
 class MediaTransfer:
     def __init__(self, download: Download, env: Env):
         self.download = download
@@ -51,6 +55,9 @@ class MediaTransfer:
         self.options = MediaOptions.from_dict(download.media_options)
         self.work = Path()
         self.complete: list[str] = []  # names of parts that are fully downloaded
+        self.exact: dict[
+            str, float
+        ] = {}  # stream id (or "length") -> its exact size, as first seen
         self.meter = SpeedMeter()
         self._begin()
 
@@ -61,6 +68,7 @@ class MediaTransfer:
         self.sizes: dict[str, float | None] = {}  # stream id -> full size
         self.errors: list[str] = []
         self.result: str | None = None
+        self.before = dict(self.exact)  # what the runs before this one have seen
         self.last_report = self.last_save = 0.0
 
     async def run(self) -> None:
@@ -71,8 +79,14 @@ class MediaTransfer:
         tools = await asyncio.to_thread(find_tools)
         await run_to_end(asyncio.to_thread(self._open_folder))
         self.env.store.update(item)
-        while not await self._download(tools):
-            pass  # the speed limit changed: go on with the new one
+        ready = False
+        while not ready:  # again when the speed limit has changed
+            try:
+                ready = await self._download(tools)
+            except _Replaced:
+                # Old and new bytes must never be joined, so this starts from zero.
+                self.complete, self.exact = [], {}
+                await run_to_end(asyncio.to_thread(self._empty_folder))
         final = self.work / Path(self.result).name
         await self._verify(tools, final)
         # Never stopped halfway, so the file cannot be moved without being recorded.
@@ -96,9 +110,11 @@ class MediaTransfer:
         if item.temp_path and self._reopen(Path(item.temp_path)):
             return
         discard(item)
-        private = item.id is not None and item.id < 0  # then even the title stays out of it
-        name = files.clean_name("Video" if private else item.file_name or "Video", 40)
-        self.work = folder / f"{name} [{secrets.token_hex(6)}]{PART_SUFFIX}"
+        name = files.clean_name(item.file_name or "Video", 40)
+        # Even the title stays out of the name when it comes from a private window.
+        own = f"{name} [{secrets.token_hex(6)}]{PART_SUFFIX}"
+        self.work = folder / (files.private_name() if item.private else own)
+        self.exact = {}
         try:
             self.work.mkdir(parents=True)
             self._save_note()
@@ -114,9 +130,10 @@ class MediaTransfer:
             if not _is_ours(work) or note["choice"] != self._choice():
                 return False
             complete = [str(name) for name in note["complete"]]
-        except (OSError, ValueError, KeyError, TypeError):
+            exact = {str(name): float(size) for name, size in note["exact"].items()}
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
             return False
-        self.work, self.complete = work, complete
+        self.work, self.complete, self.exact = work, complete, exact
         return True
 
     def _tidy(self) -> None:
@@ -134,11 +151,35 @@ class MediaTransfer:
         except OSError as err:
             raise files.disk_error(err) from err
 
+    def _empty_folder(self) -> None:
+        try:
+            for file in self.work.iterdir():
+                file.unlink()
+            self._save_note()
+        except OSError as err:
+            raise files.disk_error(err) from err
+
+    def _remember(self, name: str, size) -> None:
+        """Compare a size with the one from before the pause."""
+        if not isinstance(size, int | float) or size <= 0:
+            return
+        old = self.before.get(name, size)
+        if abs(old - size) > (0.5 if name == "length" else 0):
+            raise _Replaced
+        if self.exact.get(name) != size:
+            self.exact[name] = size
+            try:
+                self._save_note()
+            except OSError as err:
+                raise files.disk_error(err) from err
+
     def _choice(self) -> dict:
         return {"page": split_entry(self.download.url)[1], **self.options.to_dict()}
 
     def _save_note(self) -> None:
-        note = json.dumps({"choice": self._choice(), "complete": self.complete})
+        note = json.dumps(
+            {"choice": self._choice(), "complete": self.complete, "exact": self.exact}
+        )
         fresh = self.work / f"{_NOTE}.part"
         fresh.write_text(note, "utf-8")
         os.replace(fresh, self.work / _NOTE)
@@ -304,7 +345,9 @@ class MediaTransfer:
     def _downloading(self) -> None:
         item = self.download
         length = self.info.get("duration") or 0
+        self._remember("length", length)
         for part in self.parts:
+            self._remember(f"said {part.get('format_id')}", part.get("filesize"))
             size = part.get("filesize") or part.get("filesize_approx")
             guess = (part.get("tbr") or 0) * 1000 / 8 * length
             self.sizes[str(part.get("format_id"))] = size or guess or None
@@ -326,6 +369,7 @@ class MediaTransfer:
         if part not in self.sizes:
             return  # a subtitle or a picture
         self.done[part] = int(data.get("downloaded_bytes") or 0)
+        self._remember(f"real {part}", data.get("total_bytes"))
         if size := data.get("total_bytes") or data.get("total_bytes_estimate"):
             self.sizes[part] = size
         self._count()

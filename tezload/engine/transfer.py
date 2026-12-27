@@ -131,7 +131,11 @@ class Transfer:
         discard_part(item)
         self.map = None
         self.stream_bytes = 0
-        item.file_name, part = files.reserve(folder, item.file_name or name, item.overwrite)
+        if item.private:
+            item.file_name = files.clean_name(item.file_name or name)
+            part = files.reserve_private(folder)
+        else:
+            item.file_name, part = files.reserve(folder, item.file_name or name, item.overwrite)
         item.temp_path = str(part)
         item.total_bytes, item.done_bytes, item.segments = size, 0, []
         item.resumable = resumable and bool(size)

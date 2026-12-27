@@ -27,7 +27,9 @@ The app answers as soon as the request is safely stored. It does not wait for th
 the dialog, so a slow user can never make the browser time out.
 Cancelling that dialog drops the download, exactly like cancelling it in a browser.
 
-`cookies` items: `{name, value, domain, path, secure, httpOnly, expirationDate?}`. Memory only.
+`cookies` items: `{name, value, domain, path, secure, httpOnly, expirationDate?}`. Memory only, with one exception:
+yt-dlp can read cookies only from a file, so for a video they are in a private file while yt-dlp runs.
+It is deleted right after, and again at the next start in case of a crash.
 
 ## Error codes
 `bad_request`, `unsupported_version`, `unsupported_type`, `unsupported_url`, `too_large`,

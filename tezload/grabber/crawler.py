@@ -56,7 +56,7 @@ class _Session(HttpSession):
     async def _note(self, reply: httpx.Response) -> None:
         self.status = reply.status_code
 
-    def _headers(self, url: str, extra: dict[str, str]) -> dict[str, str]:
+    def _headers(self, url: str, extra: dict[str, str]) -> dict[str, bytes]:
         # HttpSession calls this before every single request, also after a redirect.
         if url != self.wanted:
             raise _Moved(url)

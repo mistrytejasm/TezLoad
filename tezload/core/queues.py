@@ -21,14 +21,22 @@ class QueueRunner:
             for item in self.manager.items.values()
             if item.queue_id == queue_id
             and item.status is Status.QUEUED
-            and item.id not in self.manager.held
-            and not self.manager.is_running(item.id)
+            and self.manager.can_start(item.id)
         ]
         return sorted(found, key=lambda item: (item.queue_order or 0, item.id))
 
     def active(self, queue_id: int) -> list[Download]:
         items = self.manager.items.values()
         return [i for i in items if i.queue_id == queue_id and self.manager.is_running(i.id)]
+
+    def _open(self, queue_id: int) -> bool:
+        """Something still has to be done, also when it is just being moved to another folder."""
+        return any(
+            item.queue_id == queue_id
+            and item.status is Status.QUEUED
+            and item.id not in self.manager.held
+            for item in self.manager.items.values()
+        )
 
     def start(self, queue_id: int) -> None:
         if queue_id not in self.running:
@@ -41,6 +49,8 @@ class QueueRunner:
         """Pause what is running, and leave it waiting for the next start."""
         self._end(queue_id)
         for item in self.active(queue_id):
+            if item.id not in self.manager.items:
+                continue  # removed in the meantime
             await self.manager.pause(item.id)
             self.manager.requeue(item.id)
 
@@ -56,7 +66,7 @@ class QueueRunner:
         for item in self.waiting(queue_id)[: max(0, free)]:
             self._worked.add(queue_id)
             self.manager.start(item)
-        if not self.active(queue_id) and not self.waiting(queue_id):
+        if not self.active(queue_id) and not self._open(queue_id):
             self._end(queue_id)
             if queue_id in self._worked:
                 self._finished(self.queues[queue_id])

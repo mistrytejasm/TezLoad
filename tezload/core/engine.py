@@ -2,8 +2,9 @@
 
 import asyncio
 import copy
+import dataclasses
 import logging
-import shutil
+import os
 import sqlite3
 from collections.abc import Callable
 from pathlib import Path
@@ -40,6 +41,7 @@ from tezload.core.scheduler import Scheduler, check_schedule
 from tezload.engine import files, ftp_task, http_task
 from tezload.engine.errors import DownloadError
 from tezload.engine.net import name_from, origin, split_login
+from tezload.engine.transfer import run_to_end
 from tezload.storage import logins
 from tezload.storage.organising import CategoryStore, QueueStore, SettingsStore
 from tezload.storage.repositories import DownloadStore
@@ -105,16 +107,41 @@ class Engine:
 
         # A crash during a video can leave a cookie file behind.
         self._background(clean_leftovers())
+        self._background(self._clean_private_leftovers())
+        if self.settings.start_with_windows:  # lost after installing the app again
+            self._background(self._renew_startup())
         self._clock = asyncio.create_task(self._watch_schedules())
 
     async def _watch_schedules(self) -> None:
         while True:
             for queue_id, action in self.scheduler.due(list(self.queues.queues.values())):
-                if action == "start":
-                    self.queues.start(queue_id)
-                else:
-                    await self.queues.stop(queue_id)
+                try:
+                    if action == "start":
+                        self.queues.start(queue_id)
+                    else:
+                        await self.queues.stop(queue_id)
+                except Exception as err:  # one problem must not end all schedules
+                    log.error("A schedule could not run: %s", type(err).__name__)
             await asyncio.sleep(5)
+
+    def _folders(self) -> list[Path]:
+        """The folders that the user has chosen in the settings."""
+        main = self.settings.download_dir
+        return [Path(main), *(Path(folder_of(c, main)) for c in self.categories.all())]
+
+    async def _clean_private_leftovers(self) -> None:
+        """Unfinished files of private windows that a crash left behind."""
+        found = await asyncio.to_thread(files.private_parts, self._folders())
+        used = {item.temp_path for item in self.manager.items.values()}
+        for path in found:
+            if str(path) not in used:
+                await asyncio.to_thread(files.delete_private, path)
+
+    async def _renew_startup(self) -> None:
+        try:
+            await asyncio.to_thread(startup.set_start_with_windows, True)
+        except OSError:
+            log.warning("The startup setting could not be renewed")
 
     async def close(self) -> None:
         self.browser.close()
@@ -181,9 +208,11 @@ class Engine:
         item.save_dir = item.save_dir or self.settings.download_dir
         if on_duplicate in (OnDuplicate.SKIP, OnDuplicate.RESUME):
             found = await self.check_duplicate(item.url, item.save_dir, item.file_name)
-            if on_duplicate is OnDuplicate.RESUME and found.download_id is not None:
-                await self.resume(found.download_id)
-                return found.download_id
+            old = self.manager.items.get(found.download_id)
+            # A finished download has nothing to continue, so the link is downloaded again.
+            if on_duplicate is OnDuplicate.RESUME and old and old.status is not Status.COMPLETED:
+                await self.resume(old.id)
+                return old.id
             if on_duplicate is OnDuplicate.SKIP and found:
                 return None
         item.overwrite = on_duplicate is OnDuplicate.OVERWRITE
@@ -199,21 +228,29 @@ class Engine:
         self._check_queue(queue_id)
         checked = [checked_url(url)[0] and url for url in dict.fromkeys(urls)]
         context = context or RequestContext()
-        for number, url in enumerate(checked):
-            clean = split_login(url)[0]
-            info = self.describe(clean, files.clean_name(name_from(clean)), None, False)
-            # The name stays open, because the server may suggest a better one.
-            item = Download(url, "", info.save_dir, category_id=info.category_id)
-            item.queue_id = queue_id
-            item.max_connections = self.settings.max_connections
-            own = RequestContext(
-                context.referrer, context.user_agent, list(context.cookies), private=context.private
-            )
-            await self.manager.add(item, own, start_now=False)
-            if number % 50 == 49:
-                await asyncio.sleep(0)  # let the running downloads work
+        order = self.manager.last_order(queue_id)
+        for start in range(0, len(checked), 100):
+            with self.manager.store.together():  # one write to the disk for all of them
+                for number, url in enumerate(checked[start : start + 100], start + 1):
+                    await self._add_waiting(url, queue_id, order + number, context)
+            await asyncio.sleep(0)  # let the running downloads work
         self.queues.fill(queue_id)
         return len(checked)
+
+    async def _add_waiting(
+        self, url: str, queue_id: int, order: int, context: RequestContext
+    ) -> None:
+        """Never gives way to other tasks, because the database transaction is open."""
+        clean = split_login(url)[0]
+        info = self.describe(clean, files.clean_name(name_from(clean)), None, False)
+        # The name stays open, because the server may suggest a better one.
+        item = Download(url, "", info.save_dir, category_id=info.category_id)
+        item.queue_id, item.queue_order = queue_id, order
+        item.max_connections = self.settings.max_connections
+        own = RequestContext(
+            context.referrer, context.user_agent, list(context.cookies), private=context.private
+        )
+        await self.manager.add(item, own, start_now=False)
 
     async def confirm(self, download: Download, start_now: bool, on_duplicate: OnDuplicate) -> None:
         item = self._item(download.id)
@@ -222,7 +259,8 @@ class Engine:
         if on_duplicate in (OnDuplicate.SKIP, OnDuplicate.RESUME):
             old = self._find_url(item.url, but=item.id)
             path = Path(download.save_dir) / files.clean_name(download.file_name)
-            if old and on_duplicate is OnDuplicate.RESUME:
+            going = old and old.status is not Status.COMPLETED
+            if going and on_duplicate is OnDuplicate.RESUME:
                 await self.manager.remove(item.id)
                 await self.resume(old.id)
                 return
@@ -236,6 +274,7 @@ class Engine:
             await self.resume(item.id)
         else:
             self.queues.fill(item.queue_id)
+            self._maybe_count_down()
 
     # ---- running ----
 
@@ -260,6 +299,7 @@ class Engine:
         self._item(item_id)
         await self.manager.remove(item_id, delete_file)
         self.speeds.pop(item_id, None)
+        self._maybe_count_down()
 
     async def refresh_link(self, item_id: int, url: str) -> None:
         self._item(item_id)
@@ -290,8 +330,16 @@ class Engine:
         else:
             self._item(item_id)
         self.manager.set_speed_limit(rate, item_id)
+        if item_id is not None:
+            self.emit(ev.DownloadChanged(copy.deepcopy(self._item(item_id))))
 
     async def edit(self, download: Download) -> None:
+        self._item(download.id)
+        async with self.manager.hands_off(download.id):  # copying a large file takes long
+            await self._edit(download)
+        self.queues.fill(download.queue_id or MAIN_QUEUE)
+
+    async def _edit(self, download: Download) -> None:
         item = self._item(download.id)
         if self.manager.is_running(item.id):
             raise _refuse("Pause the download before changing it")
@@ -306,7 +354,8 @@ class Engine:
             except ValueError as err:
                 raise DownloadError(ErrorCode.CHECKSUM, str(err)) from err
         if folder != item.save_dir and item.temp_path:
-            await self._move_part(item, Path(folder))
+            # Never stopped halfway: the list must always name the complete copy.
+            await run_to_end(self._move_part(item, Path(folder)))
         if download.queue_id not in (None, item.queue_id):
             item.queue_order = self.manager.last_order(download.queue_id) + 1
             item.queue_id = download.queue_id
@@ -324,16 +373,22 @@ class Engine:
         if not old.exists():
             item.temp_path = None
             return
-        _, new = files.reserve(folder, item.file_name, item.overwrite)
+        if item.private:
+            new = files.reserve_private(folder)
+        else:
+            _, new = files.reserve(folder, item.file_name, item.overwrite)
         try:
-            await asyncio.to_thread(shutil.copyfile, old, new)
+            await asyncio.to_thread(files.copy_safely, old, new)
         except OSError as err:
             new.unlink(missing_ok=True)
             raise files.disk_error(err) from err
         item.temp_path = str(new)
         item.save_dir = str(folder)
         self.manager.store.update(item)  # only now is the old part no longer needed
-        old.unlink(missing_ok=True)
+        try:
+            old.unlink(missing_ok=True)
+        except OSError:
+            log.info("The old part file is in use and could not be deleted")
 
     def _job_ended(self, item: Download) -> None:
         self.speeds.pop(item.id, None)
@@ -354,10 +409,13 @@ class Engine:
         if queue.after_action:
             self._after = queue.after_action
 
+    def _busy(self) -> bool:
+        running = any(map(self.manager.is_running, self.manager.items))
+        return bool(self.queues.running or self.manager.held or running)
+
     def _maybe_count_down(self) -> None:
         """Only when nothing else is running, so no other download is cut off."""
-        busy = self.queues.running or any(map(self.manager.is_running, self.manager.items))
-        if self._after and not busy and not self._countdown:
+        if self._after and not self._busy() and not self._countdown:
             self._countdown = asyncio.create_task(self._count_down(self._after))
 
     async def _count_down(self, action: AfterAction) -> None:
@@ -365,12 +423,18 @@ class Engine:
             for left in range(COUNTDOWN, 0, -1):
                 self.emit(ev.FinishCountdown(action, left))
                 await asyncio.sleep(self.tick)
+                if self._busy():
+                    # A new download came in. The countdown starts again when that one has ended.
+                    self.emit(ev.FinishCountdown(action, None))
+                    return
+            self._after = None
             self.emit(ev.FinishCountdown(action, 0))
         except asyncio.CancelledError:
+            self._after = None
             self.emit(ev.FinishCountdown(action, None))
             raise
         finally:
-            self._after = self._countdown = None
+            self._countdown = None
         if action is AfterAction.EXIT:
             self.emit(ev.ExitRequested())
             return
@@ -534,6 +598,19 @@ class Engine:
         except OSError as err:
             raise files.disk_error(err) from err
 
+    def _safe_folder(self, item: Download, category_id: int | None) -> str:
+        """A list from another person must not choose where new files go, for example into the
+        startup folder. It must not make Windows contact another computer either."""
+        folder = os.path.normpath(item.save_dir)
+        local = Path(folder).is_absolute() and not folder.startswith(("\\\\", "//"))
+        ours = [Path(os.path.normpath(f)) for f in self._folders()]
+        if item.status is Status.COMPLETED:
+            return folder if local or Path(folder) in ours else self.settings.download_dir
+        if any(Path(folder).is_relative_to(f) for f in ours):
+            return folder
+        category = next((c for c in self.categories.all() if c.id == category_id), None)
+        return folder_of(category, self.settings.download_dir)
+
     async def import_list(self, path: str) -> int:
         try:
             rows = await asyncio.to_thread(transfer_list.read_list, Path(path))
@@ -549,8 +626,7 @@ class Engine:
             if item.kind is not Kind.MEDIA and (item.url, item.kind) in known:
                 continue
             known.add((item.url, item.kind))
-            if not Path(item.save_dir).is_absolute():
-                item.save_dir = self.settings.download_dir
+            item.save_dir = self._safe_folder(item, categories.get(category))
             if item.file_name:
                 item.file_name = files.clean_name(item.file_name)
             item.category_id = categories.get(category)
@@ -597,10 +673,14 @@ class Engine:
             self.queues.start(MAIN_QUEUE)
         return added
 
+    def _proxy(self) -> str | None:
+        """The user's proxy with its saved login."""
+        return self.manager.env_for("https://github.com/", RequestContext()).proxy_url
+
     async def tool_status(self, check: bool = False) -> list[ToolStatus]:
         from tezload.media import tools
 
-        return await tools.tool_status(check, proxy=self.manager.config.proxy)
+        return await tools.tool_status(check, proxy=self._proxy())
 
     async def update_tool(self, name: str) -> ToolStatus:
         from tezload.media import tools
@@ -608,7 +688,7 @@ class Engine:
         def progress(done: int, total: int | None) -> None:
             self.emit(ev.ToolProgress(name, done, total))
 
-        return await tools.update_tool(name, progress, proxy=self.manager.config.proxy)
+        return await tools.update_tool(name, progress, proxy=self._proxy())
 
     async def roll_back_tool(self, name: str) -> ToolStatus:
         from tezload.media import tools
@@ -625,7 +705,8 @@ class Engine:
             raise _refuse("The grabber works only with http and https pages")
         self._last_grab += 1
         job_id = self._last_grab
-        work = Grabber(job_id, options, self.emit, self.manager.config).run()
+        config_ = dataclasses.replace(self.manager.config, proxy=self._proxy())
+        work = Grabber(job_id, options, self.emit, config_).run()
         task = self._grabs[job_id] = asyncio.create_task(work)
         task.add_done_callback(lambda _: self._grabs.pop(job_id, None))
         return job_id

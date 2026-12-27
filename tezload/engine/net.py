@@ -147,7 +147,7 @@ class HttpSession:
     async def __aexit__(self, *exc):
         await self.client.aclose()
 
-    def _headers(self, url: str, extra: dict[str, str]) -> dict[str, str]:
+    def _headers(self, url: str, extra: dict[str, str]) -> dict[str, bytes]:
         headers = {
             "User-Agent": self.context.user_agent or f"{APP_NAME}/{APP_VERSION}",
             "Accept": "*/*",
@@ -168,7 +168,8 @@ class HttpSession:
         if login and origin(url) == self.home:
             pair = f"{login.username}:{login.password}".encode()
             headers["Authorization"] = "Basic " + base64.b64encode(pair).decode()
-        return headers
+        # Cookies can hold any letters. As text, httpx would refuse all that are not English.
+        return {name: value.encode("utf-8", "replace") for name, value in headers.items()}
 
     @asynccontextmanager
     async def get(self, url: str, **extra: str):

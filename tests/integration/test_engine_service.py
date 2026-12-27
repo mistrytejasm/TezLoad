@@ -25,7 +25,9 @@ from tezload.core.models import (
     RequestContext,
     Status,
 )
+from tezload.core.scheduler import Scheduler
 from tezload.core.service import EngineService
+from tezload.engine import files
 from tezload.engine.errors import DownloadError
 
 MB = 1024 * 1024
@@ -256,8 +258,8 @@ def test_b6_duplicates(app, server):
     assert not app.call("check_duplicate", server.url("/b"), str(app.folder), "b.bin")
 
     assert app.call("add", app.new(url, "a.bin"), None, True, OnDuplicate.SKIP) is None
-    assert app.call("add", app.new(url, "a.bin"), None, True, OnDuplicate.RESUME) == first
-    app.call("add", app.new(url, "a.bin"), None, True, OnDuplicate.RENAME)
+    # A finished download cannot be continued, so the link is downloaded again.
+    assert app.call("add", app.new(url, "a.bin"), None, True, OnDuplicate.RESUME) != first
     app.until(lambda: app.statuses() == [Status.COMPLETED] * 2)
     assert (app.folder / "a (1).bin").read_bytes() == res.data
 
@@ -485,6 +487,143 @@ def test_a_late_answer_never_downloads_twice(app, server):
     old = int(time.time() * 1000) - 4000
     reply = app.ask("add_download", url=server.url("/a"), sentAt=old)
     assert reply["error"]["code"] == "timeout" and app.statuses() == []
+
+
+# ---- found in the review ----
+
+
+def test_nothing_starts_while_an_unfinished_file_is_copied(app, server, tmp_path, monkeypatch):
+    res = server.add("/a.bin", size=2 * MB, rate=300_000)
+    item_id = app.call("add", app.new(server.url("/a.bin"), "a.bin"))
+    app.until(lambda: any(e.done_bytes > 100_000 for e in app.of(ev.ProgressChanged)))
+    app.call("pause", item_id)
+    res.rate = None
+    copying, go, real = threading.Event(), threading.Event(), files.copy_safely
+
+    def slow(old, new):
+        copying.set()
+        go.wait(10)
+        real(old, new)
+
+    monkeypatch.setattr(files, "copy_safely", slow)
+    item = app.item(item_id)
+    item.save_dir = str(tmp_path / "other")
+    moving = app.service.call("edit", item)
+    assert copying.wait(10)
+    resuming = app.service.call("resume", item_id)
+    app.call("resume_all")
+    time.sleep(0.3)
+    assert app.item(item_id).status is not Status.DOWNLOADING
+    go.set()
+    moving.result(20)
+    resuming.result(20)
+    app.until(lambda: app.item(item_id).status is Status.COMPLETED)
+    assert (tmp_path / "other" / "a.bin").read_bytes() == res.data
+    assert not list(app.folder.rglob("*.tezpart"))
+
+
+def test_cookies_with_any_letters(app, server):
+    on_the_wire = "s=caf\u00e9".encode().decode("latin-1")
+    res = server.add("/a.bin", size=1000, cookie=on_the_wire)
+    cookies = [{"name": "s", "value": "caf\u00e9", "domain": "127.0.0.1", "path": "/"}]
+    assert app.ask("add_download", url=server.url("/a.bin"), cookies=cookies)["ok"]
+    app.until(lambda: app.statuses() == [Status.COMPLETED])
+    assert next(app.folder.rglob("a.bin")).read_bytes() == res.data
+
+
+def test_an_imported_list_cannot_choose_the_folder(app, tmp_path):
+    ok = str(app.folder / "Videos" / "x")
+    folders = [str(tmp_path / "Startup"), "\\\\server\\share", str(app.folder / ".." / "up"), ok]
+    rows = [{"url": f"http://e.com/{n}.zip", "save_dir": f} for n, f in enumerate(folders)]
+    rows.append({**rows[1], "url": "http://e.com/old.zip", "completed": True})
+    path = tmp_path / "list.json"
+    path.write_text(json.dumps({"version": 1, "downloads": rows}))
+    assert app.call("import_list", str(path)) == 5
+    found = [i.save_dir for i in app.call("snapshot").downloads]
+    assert found == [str(app.folder)] * 3 + [ok, str(app.folder)]
+
+
+def test_a_new_download_stops_the_countdown(app, server):
+    app.engine.tick = 0.02
+    server.add("/a", size=10)
+    slow = server.add("/slow", size=MB, rate=100_000)
+    main = app.call("snapshot").queues[0]
+    main.after_action = AfterAction.SLEEP
+    app.call("save_queue", main)
+    app.call("add_many", [server.url("/a")], MAIN_QUEUE)
+    app.call("start_queue", MAIN_QUEUE)
+    app.until(lambda: app.of(ev.FinishCountdown))
+    late = app.call("add", app.new(server.url("/slow")))
+    app.until(lambda: app.of(ev.FinishCountdown)[-1].seconds is None)
+    time.sleep(1.5)
+    assert app.power == [] and app.item(late).status is Status.DOWNLOADING
+    app.call("pause", late)
+    slow.rate = None
+    app.call("resume", late)
+    app.until(lambda: app.power == [AfterAction.SLEEP])
+
+
+def test_continuing_a_finished_download_keeps_the_new_one(app, server):
+    settings = app.call("snapshot").settings
+    settings.confirm_browser_downloads = True
+    app.call("save_settings", settings)
+    res = server.add("/a.zip", size=1000)
+    first = app.call("add", app.new(server.url("/a.zip"), "a.zip"))
+    app.until(lambda: app.statuses() == [Status.COMPLETED])
+    (app.folder / "a.zip").unlink()
+    assert app.ask("add_download", url=server.url("/a.zip"))["ok"]
+    asked = app.until(lambda: app.of(ev.ConfirmDownload))[0].download_id
+    app.call("confirm", app.item(asked), True, OnDuplicate.RESUME)
+    app.until(lambda: app.statuses() == [Status.COMPLETED] * 2)
+    assert asked != first
+    assert next(app.folder.rglob("a.zip")).read_bytes() == res.data
+
+
+def test_a_very_long_list_is_quick_and_safe_to_repeat(app):
+    links = [{"url": f"http://127.0.0.1:9/{n}.zip"} for n in range(5000)]
+    app.call("save_queue", Queue("Other"))
+    began = time.monotonic()
+    assert app.ask("add_links", links=links, chosen=True)["data"]["count"] == 5000
+    assert time.monotonic() - began < 3  # the extension waits 5 seconds
+    app.call("pause_all")
+    assert app.ask("add_links", links=links, chosen=True)["ok"]
+    app.call("pause_all")
+    items = app.call("snapshot").downloads
+    assert len(items) == 5000
+    assert len({i.queue_order for i in items}) == 5000
+
+
+def test_private_leftovers_of_a_crash_are_deleted(app, server):
+    server.add("/secret-name.bin", size=MB, rate=100_000)
+    fields = {"url": server.url("/secret-name.bin"), "fileName": "secret-name.bin"}
+    assert app.ask("add_download", **fields, private=True)["ok"]
+    [part] = app.until(lambda: list(app.folder.rglob("*.tezpart")))
+    assert "secret" not in part.name
+    app.service.stop()
+    assert not part.exists()
+    part.write_bytes(b"x")  # as if the app had crashed
+    video = app.folder / files.private_name()
+    video.mkdir()
+    (video / "media.mp4.part").write_bytes(b"x")
+    other = app.folder / "mine.bin.tezpart"
+    other.write_bytes(b"x")
+    app.open()
+    app.until(lambda: not part.exists() and not video.exists())
+    assert other.exists()
+
+
+def test_one_broken_schedule_does_not_stop_the_others(app, monkeypatch):
+    calls = []
+
+    def due(queues):
+        calls.append(1)
+        return [(999, "start"), (MAIN_QUEUE, "start")]
+
+    app.service.stop()
+    monkeypatch.setattr(Scheduler, "due", lambda self, queues: due(queues))
+    app.open()
+    app.until(lambda: calls and MAIN_QUEUE in [e.queue_id for e in app.of(ev.QueueStateChanged)])
+    assert not app.engine._clock.done()
 
 
 # ---- E8 ----

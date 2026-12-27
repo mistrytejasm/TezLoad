@@ -132,15 +132,22 @@ class BrowserRequests:
                     info.category_id,
                     info.save_dir,
                 )
-            except (DownloadError, TimeoutError):
-                pass  # the dialog can open without a size
+            except Exception as err:  # the dialog can open without a size, and must always open
+                log.info("A new download could not be checked: %s", type(err).__name__)
         if item.id in self.engine.manager.held:
             self.engine.emit(ev.ConfirmDownload(item.id, info))
 
     async def _add_links(self, msg: dict) -> dict:
         links = {x["url"]: (x.get("text") or "")[:300] for x in msg["links"]}
         if msg.get("chosen"):  # the user already picked them in the extension
-            await self.engine.add_many(list(links), MAIN_QUEUE, self._context(msg))
+            # When an answer came too late, the user may send the same list again.
+            there = {
+                i.url
+                for i in self.engine.manager.items.values()
+                if i.status is not Status.COMPLETED
+            }
+            fresh = [url for url in links if url not in there]
+            await self.engine.add_many(fresh, MAIN_QUEUE, self._context(msg))
             await self.engine.start_queue(MAIN_QUEUE)
         else:
             self.engine.emit(ev.ChooseLinks(tuple(links.items()), self._context(msg)))

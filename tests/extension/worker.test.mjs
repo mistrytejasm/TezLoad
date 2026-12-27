@@ -232,6 +232,21 @@ test("C9: private downloads use the private cookie store, or no cookies", async 
   assert.ok(Math.abs(Date.now() - mock.sent.at(-1).sentAt) < 5000);
 });
 
+test("the app learns when the 5 seconds of the browser began", async () => {
+  let asked;
+  mock.app = async (message) => {
+    if (message.type === "get_settings") {
+      asked = Date.now();
+      await new Promise((resolve) => setTimeout(resolve, 30));
+      return { captureEnabled: true };
+    }
+    return { accepted: true };
+  };
+  await created(addItem(mock));
+  assert.equal(mock.sent.at(-1).type, "add_download");
+  assert.ok(mock.sent.at(-1).sentAt <= asked);
+});
+
 test("partitioned cookies of other sites are not sent", async () => {
   const c = (name, site) => ({ name, value: "1", domain: "files.example", path: "/", ...(site && { partitionKey: { topLevelSite: site } }) });
   mock.cookieList = [c("plain"), c("own", "https://files.example"), c("page", "https://site.example"), c("other", "https://other.example")];

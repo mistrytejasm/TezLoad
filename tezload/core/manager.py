@@ -6,6 +6,7 @@ import datetime as dt
 import logging
 import traceback
 from collections.abc import Callable
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from tezload.core import events as ev
@@ -65,6 +66,7 @@ class DownloadManager:
         self._contexts: dict[int, RequestContext] = {}  # memory only
         self._buckets: dict[int, TokenBucket] = {}
         self._jobs: dict[int, asyncio.Task] = {}
+        self._untouchable: set[int] = set()
         self.held: set[int] = set()  # browser downloads that wait for the user's answer
         self.on_end: Callable[[Download], None] = lambda item: None  # a job has ended
         self._locks: dict[int, asyncio.Lock] = {}  # one command at a time for each download
@@ -180,6 +182,20 @@ class DownloadManager:
 
     def _lock(self, item_id: int) -> asyncio.Lock:
         return self._locks.setdefault(item_id, asyncio.Lock())
+
+    @asynccontextmanager
+    async def hands_off(self, item_id: int):
+        """While this is open, nothing can start, stop or remove the download."""
+        async with self._lock(item_id):
+            self._untouchable.add(item_id)
+            try:
+                yield
+            finally:
+                self._untouchable.discard(item_id)
+
+    def can_start(self, item_id: int) -> bool:
+        busy = item_id in self.held or item_id in self._untouchable
+        return not busy and not self.is_running(item_id)
 
     async def pause(self, item_id: int) -> None:
         async with self._lock(item_id):
@@ -312,7 +328,7 @@ class DownloadManager:
 
     def _start(self, item: Download) -> None:
         job = self._jobs.get(item.id)
-        if job and not job.done():
+        if (job and not job.done()) or item.id in self._untouchable:
             return
         if item.status is not Status.QUEUED:
             self._set_status(item, Status.QUEUED)

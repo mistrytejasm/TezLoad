@@ -18,9 +18,23 @@ class DownloadStore:
     def __init__(self, db: sqlite3.Connection):
         self.db = db
         self._private = 0
+        self._together = False
+
+    @contextmanager
+    def together(self):
+        """Write several changes at once. Nothing else may run until this ends."""
+        with self._transaction():
+            self._together = True
+            try:
+                yield
+            finally:
+                self._together = False
 
     @contextmanager
     def _transaction(self):
+        if self._together:
+            yield
+            return
         self.db.execute("BEGIN IMMEDIATE")
         try:
             yield

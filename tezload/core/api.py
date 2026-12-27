@@ -113,6 +113,7 @@ class Api(Protocol):
         entries: list[int] | None = None,
         start_now: bool = True,
         file_name: str = "",
+        context: RequestContext | None = None,
     ) -> list[int]:
         """`entries` are positions in info.entries for a playlist: one download for each."""
 
