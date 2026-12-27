@@ -101,6 +101,10 @@ class Engine:
     # ---- life ----
 
     def run_clock(self) -> None:
+        from tezload.media.process import clean_leftovers
+
+        # A crash during a video can leave a cookie file behind.
+        self._background(clean_leftovers())
         self._clock = asyncio.create_task(self._watch_schedules())
 
     async def _watch_schedules(self) -> None:
@@ -596,7 +600,7 @@ class Engine:
     async def tool_status(self, check: bool = False) -> list[ToolStatus]:
         from tezload.media import tools
 
-        return await tools.tool_status(check)
+        return await tools.tool_status(check, proxy=self.manager.config.proxy)
 
     async def update_tool(self, name: str) -> ToolStatus:
         from tezload.media import tools
@@ -604,7 +608,7 @@ class Engine:
         def progress(done: int, total: int | None) -> None:
             self.emit(ev.ToolProgress(name, done, total))
 
-        return await tools.update_tool(name, progress)
+        return await tools.update_tool(name, progress, proxy=self.manager.config.proxy)
 
     async def roll_back_tool(self, name: str) -> ToolStatus:
         from tezload.media import tools

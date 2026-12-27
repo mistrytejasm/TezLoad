@@ -101,6 +101,18 @@ def test_one_engine_only_and_clean_stop(app, server):
         app.service.call("close")
 
 
+def test_cookie_files_of_a_crash_are_deleted_at_start(app):
+    app.service.stop()
+    left = Path(app_home()) / "media-temp" / "abc" / "cookies.txt"
+    left.parent.mkdir(parents=True)
+    left.write_text("secret")
+    from tezload.media import process
+
+    process._cleaned.clear()
+    app.open()
+    app.until(lambda: not left.parent.exists())
+
+
 def test_events_carry_copies(app, server):
     server.add("/a.bin", size=10)
     app.call("add", app.new(server.url("/a.bin")))
