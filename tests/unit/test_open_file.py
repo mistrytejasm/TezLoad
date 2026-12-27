@@ -4,6 +4,7 @@ import os
 
 import pytest
 
+from tezload import config
 from tezload.engine.files import mark_from_internet
 from tezload.ui import system
 from tezload.ui.patterns import is_full_folder
@@ -12,7 +13,8 @@ from tezload.ui.patterns import is_full_folder
 @pytest.fixture
 def started(monkeypatch):
     paths = []
-    monkeypatch.setattr(os, "startfile", paths.append)
+    monkeypatch.setattr(os, "startfile", paths.append, raising=False)
+    monkeypatch.setattr(system, "_start", lambda *command: paths.append(command[-1]))
     return paths
 
 
@@ -25,6 +27,10 @@ def test_programs_need_the_internet_mark(tmp_path, started, name):
     assert not started
     system.open_path(str(file), sure=True)
     mark_from_internet(file)
+    if not config.WINDOWS:  # there is no mark, so TezLoad always asks
+        with pytest.raises(system.NotSure):
+            system.open_path(str(file))
+        return
     system.open_path(str(file))
     assert started == [str(file)] * 2
 
@@ -40,5 +46,8 @@ def test_other_files_open_directly(tmp_path, started):
 
 
 def test_full_folders():
+    if not config.WINDOWS:
+        assert is_full_folder("/home/me") and not is_full_folder("home") and not is_full_folder("")
+        return
     assert all(map(is_full_folder, ["D:\\A", "d:/a", "\\\\server\\share"]))
     assert not any(map(is_full_folder, ["", "Videos", "\\A", "D:A", "../a"]))

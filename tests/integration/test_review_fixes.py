@@ -1,6 +1,7 @@
 """One test for each problem found in the Phase 1 review."""
 
 import asyncio
+import sys
 import time
 
 import pytest
@@ -154,6 +155,7 @@ async def test_refresh_does_not_repeat_a_finished_download(rig, server):
     assert len(list(rig.folder.iterdir())) == 1
 
 
+@pytest.mark.skipif(sys.platform != "win32", reason="only Windows has drive letters")
 def test_drive_ready(tmp_path):
     import string
 

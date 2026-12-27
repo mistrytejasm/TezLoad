@@ -42,3 +42,9 @@ Checked on 2026-12-27.
 15. **Referrer**: other sites get only the origin (`https://site/`), as in browsers.
 16. **Unplugged drive**: resuming fails with a clear message and keeps the progress. If only the folder
     was deleted, the download starts again.
+17. **Ubuntu uses the same code.** `config.WINDOWS` chooses the system part, so a fix helps both systems.
+18. **The `.deb` is built on Ubuntu 22.04**, because a program built on an old system also runs on newer ones.
+19. **A Unix socket** takes the place of the named pipe. Its folder is private, and the user ID of the other
+    side is checked.
+20. **Tools end with the app** on Ubuntu through a small guard process, as Linux has no job objects.
+21. **The Ubuntu settings folder** can be read only by its owner, because the list has links in it.

@@ -1,13 +1,22 @@
-"""Talks to the running app over its named pipe. No Qt: the native host uses this too."""
+"""Talks to the running app over its named pipe, or over a Unix socket on Linux. No Qt: the native
+host uses this too."""
 
-import _winapi  # what multiprocessing uses; the only standard way to get pipe timeouts
 import hashlib
 import os
 import time
 
 from tezload import config
-from tezload.ipc import framing, winsec
+from tezload.ipc import framing
 from tezload.ipc.protocol import MAX_OUT
+
+if config.WINDOWS:
+    import _winapi  # what multiprocessing uses; the only standard way to get pipe timeouts
+
+    from tezload.ipc import winsec as security
+else:
+    import socket
+
+    from tezload.ipc import unixsec as security
 
 ERROR_FILE_NOT_FOUND = 2
 ERROR_PIPE_BUSY = 231
@@ -25,17 +34,19 @@ class PipeError(Exception):
 
 def pipe_name() -> str:
     folder = os.path.normcase(os.path.abspath(config.data_dir()))
-    key = f"{winsec.user_sid()}|{folder}".encode("utf-8", "surrogatepass")
+    key = f"{security.user_sid()}|{folder}".encode("utf-8", "surrogatepass")
     return "tezload-" + hashlib.sha256(key).hexdigest()[:32]
 
 
-class _Pipe:
+class _Connection:
+    """What Windows and Linux have in common: a deadline, and only our own app is trusted."""
+
     def __init__(self, deadline: float):
         self.deadline = deadline
-        self.handle = self._open(winsec.PIPE_PREFIX + pipe_name())
+        self.handle = self._open()
         try:
-            self.server_pid = winsec.pipe_server_pid(self.handle)
-            trusted = winsec.process_sid(self.server_pid) == winsec.user_sid()
+            self.server_pid = security.pipe_server_pid(self.handle)
+            trusted = security.process_sid(self.server_pid) == security.user_sid()
         except OSError:
             trusted = False
         if not trusted:
@@ -45,7 +56,10 @@ class _Pipe:
     def _left_ms(self) -> int:
         return max(0, int((self.deadline - time.monotonic()) * 1000))
 
-    def _open(self, path: str) -> int:
+
+class _NamedPipe(_Connection):
+    def _open(self) -> int:
+        path = security.PIPE_PREFIX + pipe_name()
         while True:
             try:
                 return _winapi.CreateFile(
@@ -97,8 +111,51 @@ class _Pipe:
         _winapi.CloseHandle(self.handle)
 
 
+class _Socket(_Connection):
+    def _open(self) -> "socket.socket":
+        connection = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        try:
+            connection.settimeout(max(0.001, self._left_ms() / 1000))
+            connection.connect(security.address(pipe_name()))
+        except (TimeoutError, BlockingIOError):
+            connection.close()
+            raise PipeError("timeout") from None
+        except OSError:
+            connection.close()
+            raise PipeError("app_not_running") from None
+        return connection
+
+    def _in_time(self, operation, value):
+        """One read or write, but never longer than the deadline."""
+        left = self._left_ms() / 1000
+        if not left:
+            raise PipeError("timeout")
+        self.handle.settimeout(left)
+        try:
+            return operation(value)
+        except TimeoutError:
+            raise PipeError("timeout") from None
+
+    def write(self, data: bytes) -> None:
+        view = memoryview(data)
+        while view:
+            view = view[self._in_time(self.handle.send, view[: framing.CHUNK]) :]
+
+    def read(self, size: int) -> bytes:
+        data = bytearray()
+        while len(data) < size:
+            part = self._in_time(self.handle.recv, min(size - len(data), framing.CHUNK))
+            if not part:
+                raise PipeError("app_not_running")
+            data += part
+        return bytes(data)
+
+    def close(self) -> None:
+        self.handle.close()
+
+
 def _talk(body: bytes, timeout: float, before=None) -> bytes:
-    pipe = _Pipe(time.monotonic() + timeout)
+    pipe = (_NamedPipe if config.WINDOWS else _Socket)(time.monotonic() + timeout)
     try:
         if before:
             before(pipe)
@@ -122,7 +179,7 @@ def ask_to_show(timeout: float = 2.0) -> bool:
     """Tell a running app to show its window. False when no app answers."""
     body = framing.encode({"type": "show"})
     try:
-        reply = _talk(body, timeout, lambda pipe: winsec.allow_foreground(pipe.server_pid))
+        reply = _talk(body, timeout, lambda pipe: security.allow_foreground(pipe.server_pid))
         answer = framing.decode(reply)
     except (PipeError, ValueError):
         return False

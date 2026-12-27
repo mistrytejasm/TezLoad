@@ -7,7 +7,7 @@ from PySide6.QtCore import QObject, QTimer, Signal
 from PySide6.QtGui import QImage
 from PySide6.QtWidgets import QApplication
 
-from tests.ui.fake import FakeService, make_download, sample_downloads
+from tests.ui.fake import FakeService, full, make_download, sample_downloads
 from tezload.core import events as ev
 from tezload.core.instance import AlreadyRunning
 from tezload.core.models import Settings, Status
@@ -112,7 +112,7 @@ def test_minimized_start_stays_in_the_tray(qtbot):
 
 
 def test_first_start_opens_the_wizard(qtbot):
-    app = App(Bridge(FakeService(settings=Settings(download_dir="C:\\D"))), minimized=True)
+    app = App(Bridge(FakeService(settings=Settings(download_dir=full("D")))), minimized=True)
     app.start()
     qtbot.waitUntil(lambda: "wizard" in app.window.dialogs)
     app.window.dialogs["wizard"].close()
@@ -123,7 +123,7 @@ def test_first_start_opens_the_wizard(qtbot):
 def test_waiting_questions_are_not_refused_on_exit(qtbot, app, service):
     from tezload.core.models import LinkInfo
 
-    info = LinkInfo("https://example.com/x.zip", "x.zip", 1, True, None, "C:\\D")
+    info = LinkInfo("https://example.com/x.zip", "x.zip", 1, True, None, full("D"))
     app.control.on_event(ev.ConfirmDownload(3, info))
     app.quit()
     assert not service.named("remove")
@@ -195,7 +195,7 @@ def test_private_downloads_have_negative_ids(qtbot, app, window, control, servic
     control.on_event(ev.StatusChanged(-1, Status.COMPLETED))
     app.tray._tell_ended()
     assert said and "secret" not in said[0]  # Windows keeps a history of notifications
-    info = LinkInfo("https://example.com/secret.zip", "secret.zip", 1, True, None, "C:\\D")
+    info = LinkInfo("https://example.com/secret.zip", "secret.zip", 1, True, None, full("D"))
     control.on_event(ev.ConfirmDownload(-2, info))
     dialog = window._question[1]
     dialog._open_more()

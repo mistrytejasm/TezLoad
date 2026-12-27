@@ -20,6 +20,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from tezload import config
 from tezload.core.events import ToolProgress
 from tezload.core.models import Credentials, ToolStatus
 from tezload.ipc.protocol import ProtocolError, check_url
@@ -152,8 +153,10 @@ class SettingsDialog(Dialog):
         layout.addLayout(fields)
         layout.addWidget(label(tr("settings.connections_help"), "muted"))
         self.show_progress = self._check(layout, "settings.show_progress", now.show_progress)
+        # Microsoft Defender is a part of Windows. Elsewhere the box exists, but is not shown.
+        place = layout if config.WINDOWS else QVBoxLayout()
         self.scan = self._check(
-            layout, "settings.scan", now.scan_after_download, "settings.scan_help"
+            place, "settings.scan", now.scan_after_download, "settings.scan_help"
         )
 
     def _browser(self, layout: QVBoxLayout, now) -> None:

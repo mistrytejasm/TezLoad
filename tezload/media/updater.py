@@ -7,13 +7,16 @@ Download into a new folder, compare the SHA-256, try the program, and only then 
 import asyncio
 import hashlib
 import json
+import lzma
 import os
 import re
 import secrets
+import tarfile
 import zipfile
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
+from typing import IO
 
 from tezload import config
 from tezload.core.models import ErrorCode, RequestContext
@@ -31,7 +34,15 @@ _ANSWER_LIMIT = 8 * 1024 * 1024
 _FILE_LIMIT = 500 * 1024 * 1024
 _UNPACKED_LIMIT = 1024 * 1024 * 1024
 _HASH = re.compile(r"\b[0-9a-fA-F]{64}\b")
-_FFMPEG = re.compile(r"ffmpeg-n(\d+(?:\.\d+)*)-latest-win64-lgpl-shared-\1\.zip")
+# What each project calls its download for this system.
+if config.WINDOWS:
+    _YTDLP, _DENO = "yt-dlp.exe", "deno-x86_64-pc-windows-msvc.zip"
+    _FFMPEG = re.compile(r"ffmpeg-n(\d+(?:\.\d+)*)-latest-win64-lgpl-shared-\1\.zip")
+    _FFMPEG_PARTS = re.compile(r"[\w.-]+/(bin/([\w-]+\.dll|ffmpeg\.exe|ffprobe\.exe)|LICENSE\.txt)")
+else:
+    _YTDLP, _DENO = "yt-dlp_linux", "deno-x86_64-unknown-linux-gnu.zip"
+    _FFMPEG = re.compile(r"ffmpeg-n(\d+(?:\.\d+)*)-latest-linux64-lgpl-\1\.tar\.xz")
+    _FFMPEG_PARTS = re.compile(r"[\w.-]+/(bin/(ffmpeg|ffprobe)|LICENSE\.txt)")
 
 
 @dataclass(frozen=True, slots=True)
@@ -95,7 +106,7 @@ def _read_release(name: str, source: Source, data: dict) -> Release:
             raise _problem("The new version has no download for this computer")
         file, version = newest[0], f"{newest[1]}-{''.join(day.groups())}"
     else:
-        file = "yt-dlp.exe" if name == "yt-dlp" else "deno-x86_64-pc-windows-msvc.zip"
+        file = _YTDLP if name == "yt-dlp" else _DENO
         version = data["tag_name"].removeprefix("v")
     if file not in assets:
         raise _problem("The new version has no download for this computer")
@@ -223,31 +234,50 @@ def _unpack(name: str, download: Path, folder: Path) -> None:
         if name == "yt-dlp":
             os.replace(download, folder / PROGRAMS[name][0])
         else:
-            with zipfile.ZipFile(download) as pack:
-                wanted = [entry for entry in pack.infolist() if _needed(name, entry.filename)]
-                if sum(entry.file_size for entry in wanted) > _UNPACKED_LIMIT:
+            left = _UNPACKED_LIMIT
+            for path, size, source in _entries(name, download):
+                left -= size
+                if left < 0:
                     raise _problem("The new version is too large")
-                for entry in wanted:
-                    with open(folder / PurePosixPath(entry.filename).name, "xb") as file:
-                        with pack.open(entry) as source:
-                            while block := source.read(1024 * 1024):
-                                file.write(block)
+                with source, open(folder / PurePosixPath(path).name, "xb") as file:
+                    while block := source.read(1024 * 1024):
+                        file.write(block)
             download.unlink()
         for file in folder.iterdir():
+            if not config.WINDOWS and file.name in PROGRAMS[name]:
+                file.chmod(0o755)
             with open(file, "r+b") as data:
                 os.fsync(data.fileno())
-    except (zipfile.BadZipFile, NotImplementedError, EOFError) as err:
+    except (
+        zipfile.BadZipFile,
+        tarfile.TarError,
+        lzma.LZMAError,
+        NotImplementedError,
+        EOFError,
+    ) as err:
         raise _problem("The downloaded tool is damaged") from err
     except OSError as err:
         raise disk_error(err) from err
 
 
+def _entries(name: str, download: Path) -> Iterator[tuple[str, int, IO[bytes]]]:
+    """The files we need: path in the archive, size, and the open file. Never links or folders."""
+    if not zipfile.is_zipfile(download) and tarfile.is_tarfile(download):
+        with tarfile.open(download) as pack:
+            for entry in pack:
+                if entry.isreg() and _needed(name, entry.name):
+                    yield entry.name, entry.size, pack.extractfile(entry)
+        return
+    with zipfile.ZipFile(download) as pack:
+        for entry in pack.infolist():
+            if _needed(name, entry.filename):
+                yield entry.filename, entry.file_size, pack.open(entry)
+
+
 def _needed(name: str, path: str) -> bool:
     if name == "deno":
-        return path == "deno.exe"
-    return bool(
-        re.fullmatch(r"[\w.-]+/(bin/([\w-]+\.dll|ffmpeg\.exe|ffprobe\.exe)|LICENSE\.txt)", path)
-    )
+        return path == PROGRAMS["deno"][0]
+    return _FFMPEG_PARTS.fullmatch(path) is not None
 
 
 async def _try_out(name: str, folder: Path) -> None:
@@ -281,7 +311,7 @@ def _tidy(name: str) -> None:
 
 
 def _in_use(folder: Path) -> bool:
-    """Windows does not let anyone write to a program or library that is running."""
+    """The system does not let anyone write to a program that is running."""
     try:
         for file in folder.iterdir():
             with open(file, "r+b"):

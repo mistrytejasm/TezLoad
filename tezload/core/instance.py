@@ -3,6 +3,8 @@
 import os
 from pathlib import Path
 
+from tezload import config
+
 
 class AlreadyRunning(Exception):
     pass
@@ -17,6 +19,8 @@ class InstanceLock:
 
     def __enter__(self):
         self.path.parent.mkdir(parents=True, exist_ok=True)
+        if not config.WINDOWS:  # the list has links in it, so other users must not read it
+            self.path.parent.chmod(0o700)
         self._file = open(self.path, "a+b")  # noqa: SIM115
         try:
             if os.name == "nt":

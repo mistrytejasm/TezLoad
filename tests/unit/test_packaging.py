@@ -6,8 +6,8 @@ import io
 import json
 import re
 import sys
+import tarfile
 import uuid
-import winreg
 import zipfile
 from pathlib import Path
 
@@ -16,6 +16,7 @@ import pytest
 from tezload.branding import APP_VERSION, AUTHOR, COPYRIGHT, EXTENSION_ID, HOST_NAME
 from tezload.ipc import registration
 
+only_windows = pytest.mark.skipif(sys.platform != "win32", reason="only for Windows")
 ROOT = Path(__file__).resolve().parents[2]
 FOLDER = ROOT / "packaging"
 
@@ -155,8 +156,48 @@ def test_notices_have_full_licence_texts_and_sources():
         (r"tezload\ui\translations\hi.json", True),
     ],
 )
-def test_unneeded_qt_files_are_left_out(name, wanted):
+def test_unneeded_qt_files_are_left_out(name, wanted, monkeypatch):
+    monkeypatch.setattr(bundle_rules.sys, "platform", "win32")
     assert bundle_rules.wanted(name) is wanted
+
+
+@pytest.mark.parametrize(
+    ("name", "source", "wanted"),
+    [
+        ("PySide6/Qt/lib/libQt6Core.so.6", "/venv/x", True),
+        ("PySide6/Qt/lib/libQt6DBus.so.6", "/venv/x", True),
+        ("PySide6/Qt/plugins/platforms/libqxcb.so", "/venv/x", True),
+        ("PySide6/Qt/plugins/platforms/libqvnc.so", "/venv/x", False),
+        ("PySide6/Qt/plugins/platforminputcontexts/libibusplatforminputcontextplugin.so", "", True),
+        ("PySide6/Qt/lib/libQt6Quick.so.6", "/venv/x", False),
+        ("PySide6/Qt/translations/qt_de.qm", "/venv/x", False),
+        ("libxcb-cursor.so.0", "/usr/lib/x86_64-linux-gnu/libxcb-cursor.so.0", False),
+        ("tezload/ui/translations/hi.json", "/work/x", True),
+    ],
+)
+def test_unneeded_files_are_left_out_on_linux(name, source, wanted, monkeypatch):
+    monkeypatch.setattr(bundle_rules.sys, "platform", "linux")
+    assert bundle_rules.wanted(name, source) is wanted
+
+
+def test_a_tar_file_gives_only_the_listed_programs(tmp_path):
+    source = tmp_path / "a.tar.xz"
+    with tarfile.open(source, "w:xz") as archive:
+        for name in ("x/bin/a", "x/bin/b", "../c"):
+            entry = tarfile.TarInfo(name)
+            entry.size = 1
+            archive.addfile(entry, io.BytesIO(b"1"))
+    out = tmp_path / "out"
+    fetch_tools.unpack({"name": "x", "folder": "x/bin/", "members": ["a"]}, source, out)
+    assert [path.name for path in out.iterdir()] == ["a"]
+    with pytest.raises(fetch_tools.ToolError):
+        fetch_tools.unpack({"name": "x", "folder": "x/bin/", "members": ["z"]}, source, out)
+
+
+def test_both_systems_get_the_same_versions_of_the_tools():
+    lock = fetch_tools.load_lock()
+    versions = [{t["name"]: t["version"] for t in lock[k]} for k in ("tools", "linux_tools")]
+    assert versions[0] == versions[1]
 
 
 def test_version_numbers_for_windows():
@@ -237,6 +278,7 @@ def test_installer_registers_the_same_browsers_as_the_app():
     assert found == list(registration.BROWSERS.values())
 
 
+@only_windows
 def test_installer_writes_the_same_host_manifest_as_the_app(tmp_path):
     host = tmp_path / "TezLoad" / "tezload-host.exe"
     host.parent.mkdir()
@@ -255,6 +297,8 @@ def test_installer_writes_the_same_host_manifest_as_the_app(tmp_path):
 
 
 def remove_key(path):
+    import winreg
+
     with winreg.OpenKey(winreg.HKEY_CURRENT_USER, path) as key:
         names = [winreg.EnumKey(key, i) for i in range(winreg.QueryInfoKey(key)[0])]
     for name in names:

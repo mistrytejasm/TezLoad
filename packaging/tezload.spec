@@ -1,19 +1,11 @@
-# PyInstaller recipe: TezLoad.exe and tezload-host.exe share one _internal folder.
+# PyInstaller recipe: TezLoad and tezload-host share one _internal folder.
 # Start it with build.py, which also checks the result.
 import sys
 from pathlib import Path
 
 from PyInstaller.utils.hooks import collect_submodules
-from PyInstaller.utils.win32.versioninfo import (
-    FixedFileInfo,
-    StringFileInfo,
-    StringStruct,
-    StringTable,
-    VarFileInfo,
-    VarStruct,
-    VSVersionInfo,
-)
 
+WINDOWS = sys.platform == "win32"
 HERE = Path(SPECPATH)
 ROOT = HERE.parent
 sys.path[:0] = [str(ROOT), str(HERE)]
@@ -27,6 +19,18 @@ UI = ROOT / "tezload" / "ui"
 
 
 def version_info(file_name, description):
+    if not WINDOWS:
+        return None
+    from PyInstaller.utils.win32.versioninfo import (
+        FixedFileInfo,
+        StringFileInfo,
+        StringStruct,
+        StringTable,
+        VarFileInfo,
+        VarStruct,
+        VSVersionInfo,
+    )
+
     numbers = bundle_rules.version_tuple(APP_VERSION)
     texts = {
         "CompanyName": AUTHOR,
@@ -55,7 +59,7 @@ modules = [
 app = Analysis(
     [str(ROOT / "tezload" / "app.py")],
     pathex=[str(ROOT)],
-    hiddenimports=[*modules, "keyring.backends.Windows"],
+    hiddenimports=[*modules, f"keyring.backends.{'Windows' if WINDOWS else 'SecretService'}"],
     datas=[
         (str(path), f"tezload/ui/{folder}")
         for folder in ("icons", "translations")
@@ -69,7 +73,8 @@ host = Analysis(
     pathex=[str(ROOT)],
     excludes=[*bundle_rules.EXCLUDED_MODULES, "PySide6", "shiboken6", "httpx", "keyring"],
 )
-app.binaries = [item for item in app.binaries if bundle_rules.wanted(item[0])]
+app.binaries = [item for item in app.binaries if bundle_rules.wanted(*item[:2])]
+host.binaries = [item for item in host.binaries if bundle_rules.wanted(*item[:2])]
 app.datas = [item for item in app.datas if bundle_rules.wanted(item[0])]
 
 app_exe = EXE(
@@ -77,7 +82,7 @@ app_exe = EXE(
     app.scripts,
     exclude_binaries=True,
     name="TezLoad",
-    icon=ICON,
+    icon=ICON if WINDOWS else None,
     version=version_info("TezLoad.exe", APP_NAME),
     console=False,
     upx=False,
@@ -89,10 +94,10 @@ host_exe = EXE(
     host.scripts,
     exclude_binaries=True,
     name="tezload-host",
-    icon=ICON,
+    icon=ICON if WINDOWS else None,
     version=version_info("tezload-host.exe", f"{APP_NAME} browser connection"),
     console=True,
-    hide_console="hide-early",
+    hide_console="hide-early" if WINDOWS else None,
     upx=False,
 )
 COLLECT(app_exe, host_exe, app.binaries, app.datas, host.binaries, host.datas, name="TezLoad", upx=False)

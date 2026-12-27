@@ -1,8 +1,9 @@
+import os
 from concurrent.futures import Future
 
 import pytest
 
-from tests.ui.fake import FOLDER, MB, PLAYLIST, VIDEO, make_download
+from tests.ui.fake import FOLDER, MB, PLAYLIST, VIDEO, full, make_download
 from tezload.core import events as ev
 from tezload.core.models import (
     AfterAction,
@@ -58,7 +59,7 @@ def test_add_a_link(qtbot, opened, service):
     results = dialog.results
     qtbot.waitUntil(lambda: "700 MB" in dialog.facts.text())
     assert dialog.name.text() == "movie.zip"
-    assert dialog.folder.path() == FOLDER + r"\Compressed"
+    assert dialog.folder.path() == os.path.join(FOLDER, "Compressed")
     dialog.connections.setValue(4)
     dialog.checksum.setText("SHA256:" + "A" * 64)
     dialog.now.click()
@@ -101,11 +102,11 @@ def test_what_the_user_typed_stays(qtbot, opened, service):
     dialog = opened(AddDialog, URL)
     dialog.name.setText("mine.zip")
     dialog.name.textEdited.emit("mine.zip")
-    dialog.folder.set_path(r"E:\Mine")
+    dialog.folder.set_path(full("Mine"))
     dialog.folder.edited.emit()
-    waiting.set_result(LinkInfo(URL, "server.zip", None, False, 1, "C:\\Other"))
+    waiting.set_result(LinkInfo(URL, "server.zip", None, False, 1, full("Other")))
     qtbot.waitUntil(lambda: dialog._info is not None)
-    assert dialog.name.text() == "mine.zip" and dialog.folder.path() == r"E:\Mine"
+    assert dialog.name.text() == "mine.zip" and dialog.folder.path() == full("Mine")
     assert "not known" in dialog.facts.text()
 
 
@@ -498,13 +499,13 @@ def test_wizard(qtbot, opened, control, service):
     dialog.folder.set_path("nowhere")
     dialog.next.click()
     assert dialog.pages.currentIndex() == 1 and dialog.notice.isVisible()
-    dialog.folder.set_path(r"D:\Get")
+    dialog.folder.set_path(full("Get"))
     dialog.next.click()
     assert "chrome://extensions" in dialog.setup.address.text()
     dialog.next.click()
     dialog.next.click()
     qtbot.waitUntil(lambda: bool(results))
-    assert service.settings.wizard_done and service.settings.download_dir == r"D:\Get"
+    assert service.settings.wizard_done and service.settings.download_dir == full("Get")
     assert service.settings.language == "gu"
 
 

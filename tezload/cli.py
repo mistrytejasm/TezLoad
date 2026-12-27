@@ -88,7 +88,7 @@ def arguments() -> argparse.ArgumentParser:
     remove = commands.add_parser("remove", help="remove a download from the list")
     remove.add_argument("id", type=int)
     remove.add_argument("--delete-file", action="store_true")
-    login = commands.add_parser("login", help="save a login in Windows Credential Manager")
+    login = commands.add_parser("login", help="save a login in the password store of this PC")
     login.add_argument("site", help="for example https://example.com")
     login.add_argument("--user")
     login.add_argument("--forget", action="store_true")

@@ -5,6 +5,7 @@ import re
 from dataclasses import dataclass
 from urllib.parse import unquote, urlsplit
 
+from tezload import config
 from tezload.ipc.protocol import ProtocolError, check_url
 
 MAX_LINKS = 5000
@@ -15,7 +16,10 @@ _LINK = re.compile(r"\b(?:https?|ftps?)://[^\s<>\"'`]+", re.I)
 
 
 def is_full_folder(path: str) -> bool:
-    """D:\\Downloads or \\\\server\\share, but not a folder relative to somewhere else."""
+    """D:\\Downloads or \\\\server\\share, but not a folder relative to somewhere else.
+    On Linux /home/me/Downloads."""
+    if not config.WINDOWS:
+        return path.startswith("/")
     return bool(re.match(r"^(?:[A-Za-z]:[\\/]|\\\\)", path))
 
 

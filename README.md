@@ -1,6 +1,6 @@
 # TezLoad
 
-A free download manager for Windows, with an extension for Chrome and Brave.
+A free download manager for Windows and Ubuntu, with an extension for Chrome and Brave.
 
 ![The main window of TezLoad with sample downloads](docs/images/main.png)
 
@@ -24,7 +24,8 @@ A free download manager for Windows, with an extension for Chrome and Brave.
 [17 Limits](#17-known-limits-and-what-is-not-tested) ·
 [18 Report a problem](#18-report-a-problem) ·
 [19 Send a fix](#19-send-a-fix) ·
-[20 Licence and legal](#20-licence-privacy-and-legal-use)
+[20 Licence and legal](#20-licence-privacy-and-legal-use) ·
+[21 Ubuntu](#21-ubuntu)
 
 ## 1. What TezLoad is
 
@@ -73,6 +74,8 @@ what you are allowed to download.
 
 Something does not work? See [Common problems](#15-common-problems), or
 [tell us](#18-report-a-problem).
+
+**Ubuntu?** Follow [section 21](#21-ubuntu) to install it. The rest of this page is the same for both.
 
 ## 2. What your laptop needs
 
@@ -489,3 +492,49 @@ source code are in `THIRD_PARTY_NOTICES.txt` in the installation folder.
 
 TezLoad is an independent project. It is not connected with Google, Chrome, Brave, Microsoft or any
 website. Their names belong to their owners. This section is information, not legal advice.
+
+## 21. Ubuntu
+
+TezLoad runs on 64-bit Ubuntu 22.04 and newer (Intel and AMD, not ARM). The Ubuntu version is new, so
+please [report](#18-report-a-problem) what does not work.
+
+**Install**
+1. Open the [Releases page](https://github.com/mistrytejasm/TezLoad/releases) and download the file that ends in `_amd64.deb`.
+2. Open a terminal in the folder of the file and run:
+   ```bash
+   sudo apt install ./tezload_*_amd64.deb
+   ```
+   `apt` also installs the few system libraries that TezLoad needs.
+3. Open **TezLoad** from the list of programs, or run `tezload`.
+   *You should see* the window "Welcome to TezLoad".
+
+**Connect Chrome or Brave**
+1. Start the browser at least once before TezLoad, or press **Repair browser connection** in TezLoad.
+2. Add the extension as in [section 4](#4-add-the-extension-in-chrome) or
+   [section 5](#5-add-the-extension-in-brave). The folder is `/opt/tezload/extension`.
+
+Use Chrome or Brave from their own websites (`.deb`). **Browsers from Snap or Flatpak cannot connect**,
+because they are shut off from other programs. The Chromium of Ubuntu is a Snap.
+
+**What is different from Windows**
+
+| | Ubuntu |
+|---|---|
+| Program | `/opt/tezload` |
+| Settings, list and logs | `~/.local/share/tezload` |
+| Saved logins | The keyring of your desktop |
+| Scan with Microsoft Defender | Not there |
+| Opening a downloaded program or script | TezLoad always asks first |
+| Icon next to the clock | Needs the AppIndicator extension. Ubuntu has it, plain GNOME does not |
+
+**Update:** install the newer `.deb` file in the same way. TezLoad saves everything and closes first.
+
+**Uninstall:** `sudo apt remove tezload`. Your downloads and settings stay. To delete the settings too,
+delete the folder `~/.local/share/tezload`.
+
+**Build it yourself.** Everything runs in Docker, so nothing is installed on your PC:
+```bash
+docker build -t tezload-ubuntu -f packaging/linux/Dockerfile .
+docker run --rm --init -v "$PWD:/work" tezload-ubuntu python packaging/build.py
+```
+The result is `dist/tezload_VERSION_amd64.deb`.

@@ -567,7 +567,7 @@ class Engine:
             try:
                 await asyncio.to_thread(startup.set_start_with_windows, settings.start_with_windows)
             except OSError as err:
-                raise _refuse("Windows did not allow changing the startup setting") from err
+                raise _refuse("The system did not allow changing the startup setting") from err
         self.settings_store.save(settings)
         self.settings = settings
         self._apply_settings()
@@ -584,7 +584,7 @@ class Engine:
         if scheme not in ("http", "https", "socks5", "socks5h") or rest.startswith(":"):
             raise _refuse(text)
         if login:
-            await asyncio.to_thread(logins.save_login, origin(address), login)
+            await self._change_login(logins.save_login, origin(address), login)
         return address
 
     async def save_login(self, address: str, login: Credentials | None) -> None:
@@ -596,7 +596,13 @@ class Engine:
         if not valid:
             raise _refuse("Use a full address, for example https://example.com")
         work = (logins.save_login, site, login) if login else (logins.delete_login, site)
-        await asyncio.to_thread(*work)
+        await self._change_login(*work)
+
+    async def _change_login(self, *work) -> None:
+        try:
+            await asyncio.to_thread(*work)
+        except logins.NoStore as err:
+            raise _refuse("The password store of this PC is locked or missing") from err
 
     async def export_list(self, path: str) -> int:
         items = [copy.deepcopy(i) for i in self.manager.items.values() if not i.private]
@@ -745,4 +751,4 @@ class Engine:
         try:
             return await asyncio.to_thread(work)
         except OSError as err:
-            raise _refuse("Windows did not allow connecting the browsers") from err
+            raise _refuse("The system did not allow connecting the browsers") from err

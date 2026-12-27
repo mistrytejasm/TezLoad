@@ -1,5 +1,7 @@
 """Builds the app and the installer: .venv/Scripts/python.exe packaging/build.py
 
+On Ubuntu the result is dist/tezload_VERSION_amd64.deb (see linux/deb.py).
+
 Result: dist/TezLoad-Setup.exe. Nothing is installed and no registry key is written.
 
 --app-only        stop after building and checking the app in build/app/TezLoad
@@ -26,6 +28,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path.insert(1, str(ROOT))
 
+from tezload import config  # noqa: E402
 from tezload.branding import (  # noqa: E402
     APP_NAME,
     APP_VERSION,
@@ -42,7 +45,7 @@ EXTENSION = BUILD / "extension"
 MANIFEST = BUILD / f"{HOST_NAME}.json"
 COMPILER = ROOT / "tools" / "inno" / "ISCC.exe"
 EXTENSION_FILES = {".js", ".html", ".css", ".json", ".png", ".svg"}
-NO_WINDOW = subprocess.CREATE_NO_WINDOW
+NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 
 class BuildError(Exception):
@@ -128,16 +131,18 @@ def check_app(app: Path = APP) -> None:
     """Start the finished programs with a private data folder and look at what they do."""
     with tempfile.TemporaryDirectory(dir=BUILD) as folder:
         environment = {**os.environ, "TEZLOAD_HOME": str(Path(folder) / "home")}
-        check_host(app / "tezload-host.exe", environment)
+        if not config.WINDOWS:
+            environment["QT_QPA_PLATFORM"] = "offscreen"
+        check_host(app / config.program("tezload-host"), environment)
         result = Path(folder) / "result.json"
-        command = [str(app / "TezLoad.exe"), "--self-check", str(result)]
+        command = [str(app / config.program("TezLoad")), "--self-check", str(result)]
         subprocess.run(command, env=environment, timeout=60, cwd=folder)
         if not result.is_file():
             raise BuildError("TezLoad.exe did not start")
         problems = json.loads(result.read_text("utf-8"))
     if problems:
         raise BuildError("TezLoad.exe is not complete:\n" + "\n".join(problems))
-    print("TezLoad.exe: every part loads")
+    print("TezLoad: every part loads")
 
 
 def check_host(exe: Path, environment: dict) -> None:
@@ -155,7 +160,7 @@ def check_host(exe: Path, environment: dict) -> None:
     reply = json.loads(done.stdout[4:] or b"{}")
     if reply.get("error", {}).get("code") != "app_not_running":
         raise BuildError(f"the host gave a wrong answer: {done.stdout[:200]!r}")
-    print("tezload-host.exe: starts, answers and ends")
+    print("tezload-host: starts, answers and ends")
 
 
 # --- installer -----------------------------------------------------------------------------
@@ -210,6 +215,13 @@ def main() -> int:
         check_app()
         print(f"app: {size_of(APP)}, tools: {size_of(tools)}")
         if arguments.app_only:
+            return 0
+        if not config.WINDOWS:
+            sys.path.insert(0, str(HERE / "linux"))
+            import deb
+
+            name = deb.build(APP, tools, EXTENSION, BUILD, ROOT / "dist")
+            print(f"package: {name} ({size_of(name)}), SHA-256 {fetch_tools.sha256(name)}")
             return 0
         run(compiler_command(ensure_compiler(), arguments.test_root))
     except (BuildError, fetch_tools.ToolError, subprocess.TimeoutExpired) as err:

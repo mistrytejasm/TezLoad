@@ -5,8 +5,10 @@ import hashlib
 import io
 import json
 import os
+import shlex
 import shutil
 import subprocess
+import tarfile
 import zipfile
 from pathlib import Path
 
@@ -20,13 +22,22 @@ from tezload.media import tools, updater
 COMPILER = Path(os.environ.get("WINDIR", "C:/Windows")) / (
     "Microsoft.NET/Framework64/v4.0.30319/csc.exe"
 )
+WINDOWS = config.WINDOWS
+YTDLP, DENO, FFMPEG, FFPROBE = map(config.program, ("yt-dlp", "deno", "ffmpeg", "ffprobe"))
+YTDLP_FILE = YTDLP if WINDOWS else "yt-dlp_linux"
+DENO_FILE = f"deno-x86_64-{'pc-windows-msvc' if WINDOWS else 'unknown-linux-gnu'}.zip"
 CACHE = Path(__file__).resolve().parents[1] / "media_cache" / "programs"
 
-pytestmark = pytest.mark.skipif(not COMPILER.exists(), reason="needs the .NET compiler")
+pytestmark = pytest.mark.skipif(
+    config.WINDOWS and not COMPILER.exists(), reason="needs the .NET compiler"
+)
 
 
 def program(text: str) -> bytes:
     """A tiny real program that prints `text`, and waits when its name is started with "wait"."""
+    if not config.WINDOWS:
+        script = f'#!/bin/sh\necho {shlex.quote(text)}\n[ "$1" = wait ] && exec sleep 20\nexit 0\n'
+        return script.encode()
     name = hashlib.sha256(text.encode()).hexdigest()[:12]
     target = CACHE / f"{name}.exe"
     if not target.exists():
@@ -54,13 +65,31 @@ def zipped(files: dict[str, bytes]) -> bytes:
     return out.getvalue()
 
 
-def ffmpeg_zip(version: str) -> bytes:
-    top = f"ffmpeg-n{version}-latest-win64-lgpl-shared-{version}"
+def ffmpeg_file(version: str) -> str:
+    if WINDOWS:
+        return f"ffmpeg-n{version}-latest-win64-lgpl-shared-{version}.zip"
+    return f"ffmpeg-n{version}-latest-linux64-lgpl-{version}.tar.xz"
+
+
+def packed(files: dict[str, bytes]) -> bytes:
+    if WINDOWS:
+        return zipped(files)
+    out = io.BytesIO()
+    with tarfile.open(fileobj=out, mode="w:xz") as pack:
+        for name, data in files.items():
+            entry = tarfile.TarInfo(name)
+            entry.size = len(data)
+            pack.addfile(entry, io.BytesIO(data))
+    return out.getvalue()
+
+
+def ffmpeg_archive(version: str) -> bytes:
+    top = f"ffmpeg-n{version}-latest"
     text = f"ffmpeg version n{version}-5-gabc-20261226 Copyright"
-    return zipped(
+    return packed(
         {
-            f"{top}/bin/ffmpeg.exe": program(text),
-            f"{top}/bin/ffprobe.exe": program("ffprobe version 1"),
+            f"{top}/bin/{FFMPEG}": program(text),
+            f"{top}/bin/{FFPROBE}": program("ffprobe version 1"),
             f"{top}/bin/avcodec-63.dll": b"library",
             f"{top}/LICENSE.txt": b"LGPL",
             f"{top}/include/x.h": b"not needed",
@@ -98,8 +127,8 @@ class Releases:
         return f"{base}/{asset}"
 
     def ytdlp(self, version, **options):
-        options.setdefault("sums", ("SHA2-256SUMS", f"{'0' * 64}  yt-dlp\nHASH  yt-dlp.exe\n"))
-        return self.publish("yt-dlp", version, "yt-dlp.exe", program(version), **options)
+        options.setdefault("sums", ("SHA2-256SUMS", f"{'0' * 64}  yt-dlp\nHASH  {YTDLP_FILE}\n"))
+        return self.publish("yt-dlp", version, YTDLP_FILE, program(version), **options)
 
 
 @pytest.fixture
@@ -107,13 +136,14 @@ def releases(server, monkeypatch, tmp_path):
     supplied = tmp_path / "app" / "tools" / "bin"
     supplied.mkdir(parents=True)
     texts = {
-        "yt-dlp.exe": "2026.01.01",
-        "deno.exe": "deno 2.0.0 (stable)",
-        "ffmpeg.exe": "ffmpeg version n8.0-1-gabc-20260101 Copyright",
-        "ffprobe.exe": "ffprobe version 1",
+        YTDLP: "2026.01.01",
+        DENO: "deno 2.0.0 (stable)",
+        FFMPEG: "ffmpeg version n8.0-1-gabc-20260101 Copyright",
+        FFPROBE: "ffprobe version 1",
     }
     for name, text in texts.items():
         (supplied / name).write_bytes(program(text))
+        (supplied / name).chmod(0o755)
     monkeypatch.setattr(config, "install_dir", lambda: tmp_path / "app")
     monkeypatch.delenv("TEZLOAD_TOOLS", raising=False)
     return Releases(server, monkeypatch)
@@ -168,21 +198,21 @@ async def test_only_two_versions_are_kept(releases):
 
 
 async def test_deno_and_ffmpeg(releases):
-    name = "deno-x86_64-pc-windows-msvc.zip"
+    name = DENO_FILE
     windows_style = f"\r\nAlgorithm : SHA256\r\nHash      : HASH\r\nPath      : C:\\a\\{name}\r\n"
-    data = zipped({"deno.exe": program("deno 2.9.10 (stable)")})
+    data = zipped({DENO: program("deno 2.9.10 (stable)")})
     releases.publish("deno", "v2.9.10", name, data, sums=(f"{name}.sha256sum", windows_style))
     assert (await tools.update_tool("deno", silent)).installed == "2.9.10"
 
-    asset = "ffmpeg-n9.1-latest-win64-lgpl-shared-9.1.zip"
+    asset = ffmpeg_file("9.1")
     title = "Latest Auto-Build (2026-12-26 12:40)"
     sums = ("checksums.sha256", f"HASH  {asset}\n")
-    releases.publish("ffmpeg", "latest", asset, ffmpeg_zip("9.1"), sums=sums, title=title)
+    releases.publish("ffmpeg", "latest", asset, ffmpeg_archive("9.1"), sums=sums, title=title)
     status = await tools.update_tool("ffmpeg", silent)
     assert (status.installed, status.latest) == ("9.1-20261226", "9.1-20261226")
     folder = tools.find_tools().ffmpeg.parent
-    assert {p.name for p in folder.iterdir()} == {
-        "ffmpeg.exe", "ffprobe.exe", "avcodec-63.dll", "LICENSE.txt"}  # fmt: skip
+    library = {"avcodec-63.dll"} if WINDOWS else set()  # part of the program on Linux
+    assert {p.name for p in folder.iterdir()} == {FFMPEG, FFPROBE, "LICENSE.txt"} | library
 
 
 async def test_check_shows_latest_and_survives_a_missing_page(releases):
@@ -202,7 +232,7 @@ async def test_changed_file_is_refused(releases, server):
 
 
 async def test_checksum_file_that_disagrees_or_is_missing(releases):
-    releases.ytdlp("2026.02.02", sums=("SHA2-256SUMS", f"{'1' * 64}  yt-dlp.exe\n"))
+    releases.ytdlp("2026.02.02", sums=("SHA2-256SUMS", f"{'1' * 64}  {YTDLP_FILE}\n"))
     assert (await refused("yt-dlp")).code is ErrorCode.CHECKSUM
     releases.ytdlp("2026.02.02", sums=("SHA2-256SUMS", f"{'1' * 64}  other.exe\n"))
     assert (await refused("yt-dlp")).code is ErrorCode.CHECKSUM
@@ -219,12 +249,12 @@ async def test_release_of_another_owner_is_refused(releases, server):
 
 
 async def test_program_that_does_not_run_is_refused(releases):
-    releases.publish("yt-dlp", "2026.02.02", "yt-dlp.exe", b"MZ not a program")
+    releases.publish("yt-dlp", "2026.02.02", YTDLP_FILE, b"MZ not a program")
     assert (await refused("yt-dlp")).code is ErrorCode.TOOL
 
 
 async def test_broken_archive_and_missing_program(releases):
-    name = "deno-x86_64-pc-windows-msvc.zip"
+    name = DENO_FILE
     for data in (b"PK broken", zipped({"readme.txt": b"x"})):
         releases.publish("deno", "v3.0.0", name, data)
         assert (await refused("deno")).code is ErrorCode.TOOL
@@ -274,7 +304,9 @@ async def test_tool_in_use(releases):
             releases.ytdlp(f"2026.0{month}.01")
             status = await tools.update_tool("yt-dlp", silent)
             assert status.installed == f"2026.0{month}.01"
-        assert busy.poll() is None and program_path.exists()
+        assert busy.poll() is None
+        # Linux may delete a file that is in use: the running program keeps it until it ends.
+        assert program_path.exists() or not WINDOWS
     finally:
         busy.kill()
         busy.wait()
@@ -291,7 +323,7 @@ async def test_damaged_state_or_lost_files_fall_back(releases):
 
 
 async def test_missing_tool_is_a_clear_error(releases, tmp_path):
-    (tmp_path / "app" / "tools" / "bin" / "ffprobe.exe").unlink()
+    (tmp_path / "app" / "tools" / "bin" / FFPROBE).unlink()
     with pytest.raises(DownloadError) as caught:
         tools.find_tools()
     assert caught.value.code is ErrorCode.TOOL and "ffmpeg" in caught.value.message

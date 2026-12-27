@@ -13,7 +13,7 @@ from PySide6.QtWidgets import (
     QPlainTextEdit,
 )
 
-from tests.ui.fake import MB, make_download, make_segments
+from tests.ui.fake import MB, full, make_download, make_segments
 from tezload.core import events as ev
 from tezload.core.models import (
     AfterAction,
@@ -175,7 +175,7 @@ def test_expired_link_offers_a_new_one(qtbot, window, control, service):
 
 
 def test_browser_downloads_are_asked_one_by_one(qtbot, window, control, service):
-    info = LinkInfo("https://example.com/files/holiday-photos.zip", "h.zip", MB, True, 1, "C:\\D")
+    info = LinkInfo("https://example.com/files/holiday-photos.zip", "h.zip", MB, True, 1, full("D"))
     control.on_event(ev.ConfirmDownload(3, info))
     control.on_event(ev.ConfirmDownload(5, info))
     first = window._question[1]
@@ -193,7 +193,7 @@ def test_browser_downloads_are_asked_one_by_one(qtbot, window, control, service)
 
 
 def test_a_question_closes_when_its_download_is_gone(window, control, service):
-    info = LinkInfo("https://example.com/x.zip", "x.zip", None, False, None, "C:\\D")
+    info = LinkInfo("https://example.com/x.zip", "x.zip", None, False, None, full("D"))
     control.on_event(ev.ConfirmDownload(3, info))
     control.on_event(ev.DownloadRemoved(3))
     assert window._question is None and not service.named("remove")

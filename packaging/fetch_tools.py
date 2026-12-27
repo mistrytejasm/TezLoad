@@ -9,6 +9,7 @@ import json
 import os
 import shutil
 import sys
+import tarfile
 import urllib.request
 import zipfile
 from pathlib import Path
@@ -26,6 +27,11 @@ class ToolError(Exception):
 
 def load_lock(path: Path = LOCK) -> dict:
     return json.loads(path.read_text("utf-8"))
+
+
+def tools_here() -> list[dict]:
+    """The tools for the system that this runs on."""
+    return load_lock()["tools" if sys.platform == "win32" else "linux_tools"]
 
 
 def open_link(url: str):
@@ -71,10 +77,23 @@ def _download(tool: dict, target: Path, open_url) -> None:
 
 
 def unpack(tool: dict, source: Path, out: Path) -> None:
-    """Take only the files named in the lock file. Their paths inside the zip are never used."""
+    """Take only the files named in the lock file. Their paths inside the archive are never used."""
     out.mkdir(parents=True, exist_ok=True)
     if "members" not in tool:
-        shutil.copyfile(source, out / source.name)
+        target = out / tool.get("save_as", source.name)
+        shutil.copyfile(source, target)
+        target.chmod(0o755)
+        return
+    if ".tar." in source.name:
+        with tarfile.open(source) as archive:
+            wanted = {tool.get("folder", "") + name: name for name in tool["members"]}
+            for entry in archive:
+                if entry.isreg() and (name := wanted.pop(entry.name, None)):
+                    with archive.extractfile(entry) as member, open(out / name, "wb") as file:
+                        shutil.copyfileobj(member, file, BLOCK)
+                    (out / name).chmod(0o755)
+        if wanted:
+            raise ToolError(f"{tool['name']}: {', '.join(wanted.values())} is not in the archive")
         return
     with zipfile.ZipFile(source) as archive:
         for name in tool["members"]:
@@ -84,13 +103,14 @@ def unpack(tool: dict, source: Path, out: Path) -> None:
                 raise ToolError(f"{tool['name']}: {name} is not in the zip file") from None
             with member, open(out / name, "wb") as file:
                 shutil.copyfileobj(member, file, BLOCK)
+            (out / name).chmod(0o755)
 
 
 def prepare(out: Path = OUT) -> Path:
     """Fill the folder with fresh, checked copies of every tool."""
     if out.exists():
         shutil.rmtree(out)
-    for tool in load_lock()["tools"]:
+    for tool in tools_here():
         unpack(tool, fetch(tool), out)
         print(f"{tool['name']} {tool['version']}: checksum is correct")
     return out
