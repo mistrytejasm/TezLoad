@@ -2,6 +2,18 @@
 
 Technical words in simple English.
 
+The most important words in one picture:
+
+```
+  URL --> probe --> segments --> part file --> finished file
+           |           |             |
+           |           |             +-- flush: force it to the disk
+           |           +-- range request: "only these bytes"
+           +-- ETag: which version is it?
+
+  window <-- events <-- engine --> database: remembers the positions
+```
+
 | Word | Meaning |
 |---|---|
 | **API** | The list of things that one part of a program may ask of another |

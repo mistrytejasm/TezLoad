@@ -2,6 +2,22 @@
 
 What TezLoad is built with. "Tested with" are the versions of the test runs on 2026-12-27; `pyproject.toml` allows newer ones.
 
+## Where each technology works
+
+```
+  Browser                  TezLoad (Python 3.12)
+  +------------------+     +--------------------------------------+
+  | extension        |     | window         PySide6 (Qt)          |
+  | JavaScript,      |     +--------------------------------------+
+  | Manifest V3      |     | engine         asyncio               |
+  +--------+---------+     +-----------+------------+-------------+
+           | native        | httpx     | ftplib     | SQLite      |
+           v messaging     | HTTP(S)   | FTP(S)     | keyring     |
+     tezload-host -------->+-----------+------------+-------------+
+                 pipe      | starts: yt-dlp --> Deno, ffmpeg      |
+                           +--------------------------------------+
+```
+
 ## The app
 
 | Technology | Tested with | What it does here | Why this one | Could be replaced by |

@@ -2,6 +2,17 @@
 
 First do the [development setup](../01-getting-started/development-setup.md). All commands run in the project folder, in Git Bash.
 
+## Which tests when?
+
+```
+  small change          before a pull request        before a release
+       |                         |                          |
+       v                         v                          v
+  ruff + tests/unit  -->  all Python tests    -->  the same in Docker
+   (seconds)              + Node tests             + both installers
+                          (minutes)                + tests by hand
+```
+
 ## Once
 
 ```bash

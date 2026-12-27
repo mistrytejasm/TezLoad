@@ -13,6 +13,15 @@ From the [test report](../TEST_REPORT.md), on one PC with a local server. Your n
 
 **What it shows:** if the server limits each connection, 8 connections are 8 times faster. Without that limit they do not help, and 16 are even slower.
 
+The same numbers as bars, with the limit of 2 MB/s for each connection:
+
+```
+   1 connection   |##                              1.9 MB/s
+   4 connections  |########                        7.9 MB/s
+   8 connections  |################               15.6 MB/s
+  16 connections  |#############################  29.2 MB/s
+```
+
 ## Memory
 
 - Bytes go from the network directly to the disk. The size of the file does not matter.

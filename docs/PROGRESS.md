@@ -62,6 +62,17 @@ To continue: read this file and `docs/DESIGN.md`, then do the "Next" step.
 - Column widths and the window size are not remembered.
 - The test installer still adds an entry to the real list of installed apps.
 
+## The phases in one picture
+
+```
+  0 repo --> 1 engine --> 2 queues + window --> 3 browser
+                                                   |
+  release <-- 6 installer <-- 4 + 5 videos, grabber
+     |
+     v
+  Ubuntu --> documentation
+```
+
 ## Git
 - Work happens on the `dev` branch: https://github.com/mistrytejasm/TezLoad (public since
   2026-12-27, release v0.1.0, PolyForm Noncommercial licence).

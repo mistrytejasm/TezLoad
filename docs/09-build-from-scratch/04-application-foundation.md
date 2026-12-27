@@ -14,6 +14,22 @@ The data of the program, its states, and a log.
 
 `minidl/models.py`, `minidl/config.py`
 
+## The plan
+
+```
+  Item  (one download)
+  +-------------------------------------------+
+  | url, folder, name, size, etag             |
+  | status: queued --> running --> done       |
+  | parts:                                    |
+  |   Part  start=0    pos=60    end=99       |
+  |         |############>.......|            |
+  |   Part  start=100  pos=130   end=199      |
+  |         |######>.............|            |
+  +-------------------------------------------+
+  done = (60 - 0) + (130 - 100) = 90 bytes
+```
+
 ## Steps
 
 **1.** The data.

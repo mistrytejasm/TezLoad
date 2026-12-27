@@ -16,6 +16,26 @@ start again. There is no queue, no speed limit, and no choice of quality for a v
 | 200 files must be loaded one by one | Batch links, a queue and a schedule |
 | A video has no download button | It lists the real qualities and joins picture and sound |
 
+## The idea in one picture
+
+```
+  Browser, one connection:
+
+    server ==============================> file      line breaks at 90%
+                                                     --> often start again
+
+  TezLoad, several connections:
+
+    server ==== part 1 ====>  +--------+
+           ==== part 2 ====>  |  file  |             line breaks at 90%
+           ==== part 3 ====>  | on the |             --> go on from 90%
+           ==== part 4 ====>  |  disk  |
+                              +--------+
+                                  |
+                                  v
+                        position saved every second
+```
+
 ## Who it is for
 
 - People with a slow or unstable connection, or with large files.

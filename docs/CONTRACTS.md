@@ -60,6 +60,20 @@ class Grabber: __init__(job_id, options: GrabOptions, emit, config: EngineConfig
 ```
 It emits `GrabFound`, `GrabProgress` and `GrabFinished`. Cancelling `run()` stops it (`stopped=True`).
 
+## The parts in one picture
+
+```
+  extension --> native host --> pipe server --> EngineService
+                                                  |     ^
+                        window (UI thread) -------+     |
+                          ^     calls                   |
+                          |                             v
+                          +------ events ---------- Engine
+                                                    |   |   |
+                                                    v   v   v
+                                               media/  grabber/  storage/
+```
+
 ## Downloads and queues
 - Every download has a `queue_id` (main queue = 1). `queued` means "waiting for its queue".
 - `add(start_now=True)` and `resume()` start at once. Queue limits apply to what the queue starts.

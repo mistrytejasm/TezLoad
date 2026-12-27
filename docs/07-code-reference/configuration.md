@@ -2,6 +2,19 @@
 
 TezLoad has no configuration file. This page lists everything that can be changed, and the fixed numbers.
 
+## Where a value comes from
+
+```
+  user changes a setting --> window --> engine --> table "settings"
+                                          ^
+  start options (--minimized) ------------+
+  environment (TEZLOAD_HOME) -------------+    for this start only
+                                          |
+  fixed numbers in the source ------------+
+
+  extension options --> storage of the browser    (apart from the app)
+```
+
 ## Settings of the user
 
 Stored as JSON values in the table `settings`. Class `Settings` in `tezload/core/models.py`.

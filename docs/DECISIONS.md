@@ -16,6 +16,16 @@ Checked on 2026-12-27.
 | Edge registry key | Confirmed | Microsoft native messaging docs |
 | HTTP/2 shares one connection | Design rule: the client is created with `http2=False` | httpx default is HTTP/1.1 |
 
+## How a decision is made here
+
+```
+  claim --> look it up in the official source --> confirmed? --> build on it
+                                                     |
+                                                     no
+                                                     v
+                                  take the safe way, and write it down here
+```
+
 ## Found while testing
 - httpx drops a hand-written `Cookie` header on redirects. The engine must use a cookie jar with
   the right domains, which also stops cookies from leaking to other sites.

@@ -6,6 +6,24 @@ helpers and are left out. The most important functions are explained in [Functio
 **How to read it:** "Methods" lists what other parts may call.
 
 
+## Which folder may use which
+
+```
+  tezload/ui            windows
+      |
+      v
+  tezload/core          manager, queues, settings, events
+      |
+      +---------> tezload/engine      HTTP, FTP, files
+      +---------> tezload/media       videos
+      +---------> tezload/grabber     links of a website
+      +---------> tezload/storage     database, logins
+      `---------> tezload/ipc         rules for browser messages
+                       ^
+                       |
+  native_host ---------+              the helper of the browser
+```
+
 ## The app: start and folders
 
 ### `tezload/app.py`

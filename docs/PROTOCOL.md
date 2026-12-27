@@ -31,6 +31,21 @@ Cancelling that dialog drops the download, exactly like cancelling it in a brows
 yt-dlp can read cookies only from a file, so for a video they are in a private file while yt-dlp runs.
 It is deleted right after, and again at the next start in case of a crash.
 
+## A download from the browser, step by step
+
+```
+  extension                 host                  app
+     | hello                 |                     |
+     |---------------------->|-------------------->|
+     |<-- appVersion --------|<--------------------|
+     |                       |                     |
+     | add_download          |                     |
+     |---------------------->|-------------------->| checks the message
+     |<-- accepted: true ----|<--------------------| owns it from now on
+     |                       |                     |
+     | no answer in time, or an error: the browser keeps the download
+```
+
 ## Error codes
 `bad_request`, `unsupported_version`, `unsupported_type`, `unsupported_url`, `too_large`,
 `app_not_running`, `timeout`, `not_found`, `protected`, `internal`

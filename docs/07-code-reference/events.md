@@ -2,6 +2,20 @@
 
 All messages are small frozen classes in `tezload/core/events.py`. The idea behind them is explained in [Event-driven design](../05-system-design/event-driven-design.md).
 
+## The two directions
+
+```
+      window thread                          engine thread
+  +------------------+   call "pause", 5   +------------------+
+  | MainWindow       |-------------------->| Engine           |
+  | dialogs          |                     | DownloadManager  |
+  | DownloadModel    |<--------------------| Transfer         |
+  +------------------+   event             +------------------+
+                         StatusChanged(5, paused)
+
+  a CALL asks for something        an EVENT tells what has happened
+```
+
 ## Events: from the engine to the window
 
 | Event | Sent when | Fields | Who reacts |

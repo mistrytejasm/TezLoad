@@ -4,6 +4,24 @@ The most important functions in detail. The path shows where to find each one. A
 
 **Words:** a *side effect* is everything a function does besides returning a value, such as writing a file.
 
+## Where they work in one download
+
+```
+  check_url --> split_login --> clean_name --> find_category
+                                                    |
+                                                    v
+  Engine.add --> DownloadManager.add --> QueueRunner.fill
+                                                    |
+                                                    v
+  probe_once --> reserve --> SegmentMap.next_work <--+
+                                    |                | a free
+                                    v                | connection
+                             HttpSession.get --------+
+                                    |
+                                    v
+  Transfer.save (every second) --> Transfer.finish --> move_to_final
+```
+
 ## Links and names
 
 ### `check_url`

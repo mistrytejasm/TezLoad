@@ -1,5 +1,19 @@
 # Troubleshooting
 
+## Where is the problem?
+
+```
+  Does the link download when you paste it into TezLoad (Ctrl+N)?
+     |
+     +-- yes --> the connection to the browser ----> "Browser"
+     |
+     +-- no
+          |
+          +-- it is a video ----------------------> "Videos"
+          +-- it is a normal file ----------------> "Downloads"
+          `-- TezLoad does not open at all -------> "The app"
+```
+
 ## Browser
 
 | Problem | What to do |

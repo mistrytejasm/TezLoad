@@ -19,6 +19,24 @@ Every choice has a price. This page names both sides. A list of smaller choices 
 | Own cookie code instead of httpx's | A cookie never reaches a wrong site | More code to test | When no cookies are used |
 | No DRM, paywall or login bypass | Legal and honest | Some videos do not work | Never |
 
+## How one decision leads to the next
+
+```
+  "the window must never freeze"
+        |
+        v
+  engine on its own thread ----> copies in events
+        |
+        v
+  one asyncio loop ------------> no locks between downloads
+        |
+        v
+  FTP and flushing would block it --> helper threads
+        |
+        v
+  yt-dlp may crash or hang --------> its own process
+```
+
 ## Two decisions in detail
 
 ### Why save positions every second, and in this order?

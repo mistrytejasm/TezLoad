@@ -13,6 +13,21 @@ Prove that a file is correct, also after a pause, an error and a restart.
 
 `tests/conftest.py`, `tests/test_download.py`, `tests/test_window.py`
 
+## The plan
+
+```
+  pytest
+    |
+    +-- starts a small server on your own PC, 2 MB of known bytes
+    |        ^
+    |        | errors? slow? changed file?   <-- switches
+    |        v
+    +-- Manager + engine --> file in a temporary folder
+    |                              |
+    |                              v
+    `-- are all bytes the same as on the server?  yes --> passed
+```
+
 ## Steps
 
 **1.** A server with switches.

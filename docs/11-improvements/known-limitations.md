@@ -1,5 +1,21 @@
 # Known limitations
 
+## Four kinds of limits
+
+```
+  Does it work?
+     |
+     +-- yes, and a test has seen it ----> not on this page
+     |
+     +-- maybe, nobody has tried --------> "What was never tried"
+     |
+     +-- no
+          |
+          +-- on purpose (DRM) ----------> stays like this
+          |
+          `-- not built yet -------------> see the roadmap
+```
+
 ## What does not work
 
 | Area | Limit | Reason |

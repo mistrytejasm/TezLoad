@@ -37,6 +37,16 @@ The third column is the secret. If you cannot say how to check a wish, it is not
 
 **4. Order them.** First something that works from beginning to end, even if it is ugly. Then better. So you always have a running program.
 
+**5. See how it all fits together.**
+
+```
+  wish -----------> check ------------> test (step 11)
+  "pause works"     "same bytes?"       test_pause_and_resume
+     |
+     v
+  what can go wrong? --> one more check --> one more test
+```
+
 ## Expected result
 
 One page with wishes, checks and non-goals.

@@ -1,5 +1,14 @@
 # FAQ
 
+```
+  Your question
+     |
+     +-- "Can it ...?" "Why does it ...?" ----> this page
+     +-- "It does not work" ------------------> troubleshooting.md
+     +-- "How do I ...?" ---------------------> 04-feature-guides
+     +-- "What does this word mean?" ---------> glossary.md
+```
+
 ## Using TezLoad
 
 **Is it free?** Yes, for noncommercial use. For use in a business, ask the author. See the [licence](../LICENSE).

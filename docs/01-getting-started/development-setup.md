@@ -11,6 +11,20 @@ How to run TezLoad from the source. The app is written in Python, the extension 
 | [Node.js](https://nodejs.org/) | Only for the tests of the extension |
 | Docker | Only to build or test the Ubuntu package on another system |
 
+## What you will have at the end
+
+```
+  TezLoad/
+   |-- .venv/            1  Python 3.12 and the packages
+   |-- build/tools/      2  yt-dlp, Deno, ffmpeg, checked
+   |        |
+   |        | copy
+   |        v
+   |-- tools/bin/        3  here the app looks for them
+   |-- build/home/       4  your test data: list, settings, logs
+   `-- tezload/          5  the source: python -m tezload.app
+```
+
 ## Windows, step by step
 
 ```bash

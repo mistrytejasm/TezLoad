@@ -5,6 +5,19 @@ Which tests exist for each feature, and which are recommended.
 - **Existing:** the name of the test function. Run it with `-k NAME`.
 - **Recommended:** does not exist yet. A person can try it, or somebody can write it.
 
+## What each test asks
+
+```
+                     +-- happy path      does it work at all?
+                     |
+                     +-- invalid input   is nonsense refused?
+  one feature -------+
+                     +-- failure         does it say what is wrong?
+                     |
+                     +-- interruption    pause, crash, restart: is the
+                                         file still correct?
+```
+
 ## Download engine
 
 | Case | Kind | Test |

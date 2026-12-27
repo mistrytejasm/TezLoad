@@ -23,6 +23,21 @@ extra tips.
 TezLoad does not save these downloads in its list, and forgets them when it closes. The finished files
 stay in your folder. An unfinished private download is deleted when TezLoad closes.
 
+## Your first download
+
+```
+  click a download in the browser
+        |
+        v
+  TezLoad asks: name and folder --> Download now
+        |
+        v
+  progress window --> Pause / Resume whenever you want
+        |
+        v
+  Open file, or Show in folder
+```
+
 ## If something does not work
 
 | Problem | What to do |
