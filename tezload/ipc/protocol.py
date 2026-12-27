@@ -58,13 +58,21 @@ def _hello(msg: dict) -> None:
     _need_text(msg, "browser")
 
 
+def _flag(msg: dict, name: str) -> None:
+    if not isinstance(msg.get(name, False), bool):
+        raise _bad(f"'{name}' must be true or false.")
+
+
 def _add_download(msg: dict) -> None:
     check_url(msg.get("url"))
     _text(msg, "referrer", "fileName", "mime", "userAgent")
     # Browsers send -1 when they do not know the size.
     if msg.get("size") is not None and not _is_int(msg["size"]):
         raise _bad("'size' must be a whole number.")
+    if msg.get("sentAt") is not None and not _is_int(msg["sentAt"]):
+        raise _bad("'sentAt' must be a whole number.")
     _cookies(msg)
+    _flag(msg, "private")
 
 
 def _cookies(msg: dict) -> None:
@@ -90,12 +98,20 @@ def _add_links(msg: dict) -> None:
         check_url(link.get("url"))
         _text(link, "text")
     _text(msg, "referrer", "userAgent")
+    _cookies(msg)
+    _flag(msg, "private")
+    _flag(msg, "chosen")
 
 
 def _probe_media(msg: dict) -> None:
     check_url(msg.get("url"))
     _text(msg, "title", "referrer", "userAgent")
     _cookies(msg)
+    _flag(msg, "private")
+
+
+def _cancel_probe(msg: dict) -> None:
+    _need_text(msg, "probeId")
 
 
 def _media_formats(msg: dict) -> None:
@@ -113,8 +129,7 @@ def _add_media(msg: dict) -> None:
         or not all(isinstance(i, str) and i for i in ids)
     ):
         raise _bad("'formatIds' must have 1 or 2 items.")
-    if not isinstance(msg.get("audioOnly", False), bool):
-        raise _bad("'audioOnly' must be true or false.")
+    _flag(msg, "audioOnly")
     if msg.get("convertAudio") not in (None, "mp3", "m4a", "flac", "wav"):
         raise _bad("'convertAudio' is not a known format.")
 
@@ -129,6 +144,7 @@ _CHECKS = {
     "add_links": _add_links,
     "probe_media": _probe_media,
     "media_formats": _media_formats,
+    "cancel_probe": _cancel_probe,
     "add_media": _add_media,
     "get_settings": _nothing,
     "status": _nothing,

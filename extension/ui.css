@@ -1,0 +1,35 @@
+/* Shared look of the popup, options and link list. */
+:root {
+  color-scheme: light dark;
+  --bg: #f6f8f7; --card: #fff; --text: #17211f; --dim: #56635f; --line: #d5dddb;
+  --accent: #0b5e57; --on-accent: #fff; --hover: #e6f3f1; --good: #1b7a3d; --bad: #a3221a;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #131a18; --card: #1c2523; --text: #e8efed; --dim: #a5b3af; --line: #35423f;
+    --accent: #6fd3c7; --on-accent: #08211e; --hover: #263431; --good: #7ddc9a; --bad: #ff9d94;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 "Segoe UI", system-ui, sans-serif; }
+h1 { font-size: 18px; margin: 0; }
+h2 { font-size: 14px; margin: 0 0 8px; }
+p { margin: 0 0 8px; }
+.dim { color: var(--dim); font-size: 13px; }
+.good { color: var(--good); }
+.bad { color: var(--bad); }
+.row { display: flex; align-items: center; gap: 10px; }
+.grow { flex: 1; min-width: 0; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin-top: 12px; }
+button { font: inherit; padding: 7px 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--text); cursor: pointer; }
+button:hover:not(:disabled) { background: var(--hover); }
+button.main { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+button.main:hover:not(:disabled) { background: var(--accent); filter: brightness(1.12); }
+button:disabled { opacity: .5; cursor: default; }
+input, textarea, select { font: inherit; color: inherit; accent-color: var(--accent); }
+input[type="text"], input[type="search"], input[type="number"], select, textarea {
+  background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; }
+textarea { width: 100%; min-height: 84px; resize: vertical; }
+input[type="checkbox"] { width: 17px; height: 17px; flex: none; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }

@@ -130,7 +130,7 @@ class DownloadManager:
         referrer = context.referrer or item.referrer
         item.referrer = context.referrer = split_login(referrer)[0] if referrer else None
         item.created_at = item.created_at or _now()
-        self.store.add(item)
+        self.store.add(item, context.private)
         self.items[item.id] = item
         self._contexts[item.id] = context
         if hold:
@@ -282,6 +282,12 @@ class DownloadManager:
     async def close(self) -> None:
         for item_id in list(self._jobs):
             await self.pause(item_id)
+        for item in self.items.values():
+            if item.private and item.temp_path:  # nobody could ever continue it
+                try:
+                    self._discard(item)
+                except DownloadError:
+                    log.info("An unfinished private file could not be deleted")
 
     # ---- inside ----
 

@@ -202,7 +202,9 @@ class Engine:
             item = Download(url, "", info.save_dir, category_id=info.category_id)
             item.queue_id = queue_id
             item.max_connections = self.settings.max_connections
-            own = RequestContext(context.referrer, context.user_agent, list(context.cookies))
+            own = RequestContext(
+                context.referrer, context.user_agent, list(context.cookies), private=context.private
+            )
             await self.manager.add(item, own, start_now=False)
             if number % 50 == 49:
                 await asyncio.sleep(0)  # let the running downloads work
@@ -518,7 +520,7 @@ class Engine:
         await asyncio.to_thread(*work)
 
     async def export_list(self, path: str) -> int:
-        items = copy.deepcopy(list(self.manager.items.values()))
+        items = [copy.deepcopy(i) for i in self.manager.items.values() if not i.private]
         categories = {c.id: c.name for c in self.categories.all()}
         queues = {q.id: q.name for q in self.queues.queues.values()}
         try:

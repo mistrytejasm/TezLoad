@@ -17,6 +17,7 @@ _COLUMNS = (
 class DownloadStore:
     def __init__(self, db: sqlite3.Connection):
         self.db = db
+        self._private = 0
 
     @contextmanager
     def _transaction(self):
@@ -28,7 +29,11 @@ class DownloadStore:
             raise
         self.db.execute("COMMIT")
 
-    def add(self, item: Download) -> int:
+    def add(self, item: Download, private: bool = False) -> int:
+        if private:  # lives in memory only, so nothing about it may reach the disk
+            self._private -= 1
+            item.id = self._private
+            return item.id
         marks = ", ".join("?" * len(_COLUMNS))
         with self._transaction():
             cursor = self.db.execute(
@@ -40,6 +45,8 @@ class DownloadStore:
 
     def update(self, item: Download) -> None:
         """Save every field and the segments together, so they always match."""
+        if item.private:
+            return
         sets = ", ".join(f"{name} = ?" for name in _COLUMNS)
         with self._transaction():
             self.db.execute(f"UPDATE downloads SET {sets} WHERE id = ?", (*_values(item), item.id))
@@ -47,6 +54,8 @@ class DownloadStore:
 
     def save_progress(self, item_id: int, done: int, segments: Iterable[SegmentState]) -> None:
         """Call this only AFTER the file was flushed to disk."""
+        if item_id < 0:
+            return
         with self._transaction():
             self.db.execute("UPDATE downloads SET done_bytes = ? WHERE id = ?", (done, item_id))
             self._write_segments(item_id, segments)

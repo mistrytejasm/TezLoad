@@ -77,6 +77,7 @@ class RequestContext:
     user_agent: str | None = None
     cookies: list[dict] = field(default_factory=list, repr=False)
     credentials: Credentials | None = field(default=None, repr=False)
+    private: bool = False  # from a private window: never written to the database
 
 
 @dataclass(slots=True)
@@ -108,6 +109,11 @@ class Download:
     created_at: str = ""
     completed_at: str | None = None
     segments: list[SegmentState] = field(default_factory=list)
+
+    @property
+    def private(self) -> bool:
+        """Private downloads have negative ids and are forgotten when the app closes."""
+        return self.id is not None and self.id < 0
 
 
 # ---- organising ----

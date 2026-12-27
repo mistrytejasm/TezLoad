@@ -421,6 +421,12 @@ def test_browser_messages(app, server, monkeypatch):
     assert len(app.ask("media_formats", probeId=key, page=2)["data"]["formats"]) == 50
     assert app.ask("add_media", probeId=key, formatIds=["999"])["error"]["code"] == "bad_request"
     assert app.ask("media_formats", probeId="old", page=0)["error"]["code"] == "not_found"
+    go.clear()
+    key = app.ask("probe_media", url="http://e.com/v")["data"]["probeId"]
+    task = app.engine.browser._probes[key].task
+    assert app.ask("cancel_probe", probeId=key)["ok"]
+    app.until(task.cancelled)
+    go.set()
     key = app.ask("probe_media", url="http://e.com/drm")["data"]["probeId"]
     failed = app.until(
         lambda: (
@@ -428,6 +434,45 @@ def test_browser_messages(app, server, monkeypatch):
         )
     )
     assert failed["code"] == "protected"
+
+
+def test_c9_private_downloads_are_never_saved(app, server, tmp_path):
+    res = server.add("/secret-name.zip", size=1000)
+    server.add("/secret-slow.bin", size=MB, rate=100_000)
+    for name in ("secret-name.zip", "secret-slow.bin"):
+        fields = {"url": server.url("/" + name), "fileName": name, "private": True}
+        assert app.ask("add_download", **fields)["ok"]
+    app.until(lambda: app.statuses() == [Status.COMPLETED, Status.DOWNLOADING])
+    app.until(lambda: any(e.done_bytes > 50_000 for e in app.of(ev.ProgressChanged)))
+    assert (app.folder / "Compressed" / "secret-name.zip").read_bytes() == res.data
+    slow = app.call("snapshot").downloads[1].id
+    app.call("pause", slow)
+    app.call("resume", slow)
+    app.call("add", app.new("http://e.com/normal"), None, False)
+    path = tmp_path / "list.json"
+    assert app.call("export_list", str(path)) == 1
+    assert "secret" not in path.read_text()
+    app.service.stop()
+    raw = b"".join(p.read_bytes() for p in Path(app_home()).rglob("*") if p.is_file())
+    assert b"secret" not in raw and b"normal" in raw
+    assert not list(app.folder.rglob("*.tezpart"))
+    app.open()
+    assert [i.url for i in app.call("snapshot").downloads] == ["http://e.com/normal"]
+
+
+def test_links_chosen_in_the_browser_start_directly(app, server):
+    server.add("/a.zip", size=10, cookie="s=1")
+    cookies = [{"name": "s", "value": "1", "domain": "127.0.0.1", "path": "/"}]
+    links = [{"url": server.url("/a.zip"), "text": "A"}]
+    assert app.ask("add_links", links=links, cookies=cookies, chosen=True)["data"]["count"] == 1
+    app.until(lambda: app.statuses() == [Status.COMPLETED])
+    assert not app.of(ev.ChooseLinks)
+
+
+def test_a_late_answer_never_downloads_twice(app, server):
+    old = int(time.time() * 1000) - 4000
+    reply = app.ask("add_download", url=server.url("/a"), sentAt=old)
+    assert reply["error"]["code"] == "timeout" and app.statuses() == []
 
 
 # ---- E8 ----

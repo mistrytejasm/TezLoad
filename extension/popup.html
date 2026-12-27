@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>TezLoad</title>
+  <link rel="stylesheet" href="ui.css">
+  <style>
+    body { width: 340px; padding: 14px; }
+    .card { padding: 10px 12px; margin-top: 10px; }
+    #media { list-style: none; margin: 0; padding: 0; max-height: 190px; overflow: auto; }
+    #media li { display: flex; align-items: center; gap: 8px; padding: 5px 0; border-top: 1px solid var(--line); }
+    #media li:first-child { border-top: 0; }
+    #media b { display: block; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #media button { padding: 4px 10px; }
+    .stack { display: grid; gap: 8px; margin-top: 10px; }
+  </style>
+</head>
+<body>
+  <div class="row">
+    <img src="icons/icon32.png" width="28" height="28" alt="">
+    <div class="grow">
+      <h1>TezLoad</h1>
+      <div id="connection" class="dim" role="status">Checking the app...</div>
+    </div>
+  </div>
+  <p id="notice" class="card bad" role="alert" hidden></p>
+  <label class="card row"><span class="grow">Catch downloads<br><span id="catch-note" class="dim">Hold Alt while clicking to skip TezLoad once.</span></span>
+    <input type="checkbox" id="enabled" role="switch"></label>
+  <section class="card" aria-labelledby="media-title">
+    <h2 id="media-title">Found on this page</h2>
+    <p id="no-media" class="dim">No media files seen yet. Playing the video can help.</p>
+    <ul id="media"></ul>
+    <button id="qualities" type="button">Show video qualities</button>
+  </section>
+  <div class="stack">
+    <button id="links" class="main" type="button">Download all links</button>
+    <button id="site" type="button">Hide video button on this site</button>
+    <button id="options" type="button">Options</button>
+  </div>
+  <script type="module" src="popup.js"></script>
+</body>
+</html>

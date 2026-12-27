@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from tezload.branding import APP_VERSION
 from tezload.core import events as ev
 from tezload.core.models import (
+    MAIN_QUEUE,
     Download,
     ErrorCode,
     LinkInfo,
@@ -27,6 +28,7 @@ log = logging.getLogger(__name__)
 PAGE = 100
 MAX_PROBES = 20
 PROBE_LIFE = 30 * 60
+TOO_LATE = 3500  # milliseconds; after 5 seconds the browser downloads the file itself
 CHECK_TIME = 8  # seconds to look up a size before the dialog opens anyway
 
 
@@ -88,11 +90,17 @@ class BrowserRequests:
     @staticmethod
     def _context(msg: dict) -> RequestContext:
         return RequestContext(
-            msg.get("referrer") or None, msg.get("userAgent") or None, msg.get("cookies") or []
+            msg.get("referrer") or None,
+            msg.get("userAgent") or None,
+            msg.get("cookies") or [],
+            private=msg.get("private", False),
         )
 
     async def _add_download(self, msg: dict) -> dict:
         engine = self.engine
+        # Both clocks are on this PC. A late "yes" would download the file twice.
+        if msg.get("sentAt") and time.time() * 1000 - msg["sentAt"] > TOO_LATE:
+            raise ProtocolError("timeout", "The app was too slow.")
         # The size and type stay useful when the server cannot be asked again.
         name = clean_name(msg.get("fileName") or name_from(msg["url"], mime=msg.get("mime")))
         size = msg.get("size")
@@ -131,7 +139,11 @@ class BrowserRequests:
 
     async def _add_links(self, msg: dict) -> dict:
         links = {x["url"]: (x.get("text") or "")[:300] for x in msg["links"]}
-        self.engine.emit(ev.ChooseLinks(tuple(links.items()), self._context(msg)))
+        if msg.get("chosen"):  # the user already picked them in the extension
+            await self.engine.add_many(list(links), MAIN_QUEUE, self._context(msg))
+            await self.engine.start_queue(MAIN_QUEUE)
+        else:
+            self.engine.emit(ev.ChooseLinks(tuple(links.items()), self._context(msg)))
         return {"count": len(links)}
 
     async def _probe_media(self, msg: dict) -> dict:
@@ -147,6 +159,11 @@ class BrowserRequests:
         key = secrets.token_urlsafe(16)
         self._probes[key] = _Probe(task, context, now)
         return {"probeId": key}
+
+    async def _cancel_probe(self, msg: dict) -> dict:
+        if found := self._probes.pop(msg["probeId"], None):
+            found.task.cancel()
+        return {}
 
     def _probe(self, msg: dict) -> _Probe:
         if found := self._probes.get(msg["probeId"]):

@@ -13,10 +13,11 @@ Failure: `{"v":1, "id":"<same>", "ok":false, "error":{"code":"...", "message":".
 | type | Fields (? = optional) | data in the reply |
 |---|---|---|
 | `hello` | `extVersion`, `browser` | `appVersion`, `protocol` |
-| `add_download` | `url`, `referrer?`, `fileName?`, `mime?`, `size?`, `userAgent?`, `cookies?` | `accepted` |
-| `add_links` | `links`: up to 5000 of `{url, text?}`, `referrer?`, `userAgent?` | `count` |
-| `probe_media` | `url`, `title?`, `referrer?`, `userAgent?`, `cookies?` (only after the user allowed it) | `probeId` |
+| `add_download` | `url`, `referrer?`, `fileName?`, `mime?`, `size?`, `userAgent?`, `cookies?`, `private?`, `sentAt?` | `accepted` |
+| `add_links` | `links`: up to 5000 of `{url, text?}`, `referrer?`, `userAgent?`, `cookies?`, `private?`, `chosen?` | `count` |
+| `probe_media` | `url`, `title?`, `referrer?`, `userAgent?`, `cookies?` (only after the user allowed it), `private?` | `probeId` |
 | `media_formats` | `probeId`, `page` (from 0) | `state` (`working`, `ready`, `failed`), `title`, `formats`, `page`, `pages` |
+| `cancel_probe` | `probeId` | none |
 | `add_media` | `probeId`, `formatIds` (1 to 2), `audioOnly?`, `convertAudio?` (`mp3`, `m4a`, `flac`, `wav`) | `accepted` |
 | `get_settings` | none | `captureEnabled` |
 | `status` | none | `active`, `queued`, `speed` |
@@ -43,6 +44,11 @@ Cancelling that dialog drops the download, exactly like cancelling it in a brows
   videoCodec, audioCodec, hdr, bitrate, size, sizeIsGuess, language, note}`; missing values are `null`.
   When `state` is `failed`, the reply also has `code` and `message`. Ask again about every second while
   the state is `working`.
+- `private: true` means a private window. The app keeps such a download only in memory: it is not in the
+  database, not in exports, and gone when the app closes.
+- `sentAt` is the time in milliseconds since 1970. The app refuses a download that waited longer than
+  3.5 seconds, because the browser then continues by itself.
+- `chosen: true` means that the user already picked these links, so the app does not ask again.
 - `captureEnabled` is the main switch in the app. Site, type and size rules live only in the
   extension's own options.
 - The app also accepts `{"type":"show"}` on the pipe from a second copy of itself. The native host

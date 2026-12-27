@@ -1,0 +1,29 @@
+{
+  "manifest_version": 3,
+  "name": "TezLoad Connector",
+  "version": "0.1.0",
+  "description": "Sends downloads, links and videos to the TezLoad download manager on this PC.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEArO1O3GwD4RFHwPXOoA8/IJZCWsx669rr+2sOx+caRPyLLTtamGQP7yXxXQxnyLvhitcM5Iic1Wx/ZRJqFF3WmZBs6pO3K5fUqetJAKbulsD+D12N9BtmO2ZQ7al6W45AO12W638GLjttYn57tBHx3fPtt/I1m1Jgi7CZMrVJPRlYOyJSWSZ9mYSLg89P0ItLdUXHszIRzQfCEQe6yolPeWCXXkKuNEN7QECInkLvtWQF2Z7CCa+DYz+RRFSfU3UQ03mVl+WXxMmRf+9MvLFXZtpK9GPaZQrhzJSEUPq+KdSH6Wr7/4jt9+v+yck5yl8XUmhbwOqESD+4o9S0KB7b5wIDAQAB",
+  "minimum_chrome_version": "120",
+  "incognito": "spanning",
+  "permissions": ["downloads", "nativeMessaging", "contextMenus", "cookies", "storage", "webRequest", "scripting", "alarms"],
+  "host_permissions": ["http://*/*", "https://*/*"],
+  "background": { "service_worker": "background.js", "type": "module" },
+  "content_scripts": [
+    {
+      "matches": ["http://*/*", "https://*/*"],
+      "js": ["click.js"],
+      "run_at": "document_start",
+      "all_frames": true,
+      "match_origin_as_fallback": true
+    },
+    { "matches": ["http://*/*", "https://*/*"], "js": ["content.js"], "run_at": "document_idle", "all_frames": true }
+  ],
+  "icons": { "16": "icons/icon16.png", "32": "icons/icon32.png", "48": "icons/icon48.png", "128": "icons/icon128.png" },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "TezLoad",
+    "default_icon": { "16": "icons/icon16.png", "32": "icons/icon32.png" }
+  },
+  "options_ui": { "page": "options.html", "open_in_tab": true }
+}

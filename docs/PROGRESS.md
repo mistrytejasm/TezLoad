@@ -9,10 +9,12 @@ To continue: read this file and `docs/DESIGN.md`, then do the "Next" step.
 
 - Phase 2, engine side: queues, scheduler, categories, settings, export and import, browser requests
   (`core/engine.py`, `core/service.py`). Contracts: `docs/CONTRACTS.md`, `core/api.py`.
+- Phase 3: named pipe, native host, registration (`tezload/ipc`, `native_host`) and the browser
+  extension (`extension/`). Tested in Chromium with a stand-in app. The full chain with the real
+  host, and real Chrome and Brave, are NOT TESTED yet.
 
 ## In progress (all at the same time, in separate folders)
-- `tezload/ui` (Phase 2, E6, E9, E10), `tezload/ipc` + `native_host` + `extension` (Phase 3),
-  `tezload/media` + `tezload/grabber` (Phases 4 and 5), `packaging` (Phase 6).
+- `tezload/ui` (Phase 2, E6, E9, E10), `tezload/media` + `tezload/grabber` (Phases 4 and 5), `packaging` (Phase 6).
 - The build runs through all phases without stopping. Checks by hand go to `docs/MANUAL_TESTS.md`.
 
 ## Next

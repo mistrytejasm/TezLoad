@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>TezLoad options</title>
+  <link rel="icon" href="icons/icon32.png">
+  <link rel="stylesheet" href="ui.css">
+  <style>
+    main { max-width: 760px; margin: 0 auto; padding: 24px 16px 90px; }
+    label.check { display: flex; gap: 10px; align-items: start; margin: 8px 0; }
+    label.field { display: block; margin: 10px 0 0; }
+    label.field > span { display: block; margin-bottom: 4px; }
+    .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0 16px; }
+    .bar { position: fixed; inset: auto 0 0; background: var(--card); border-top: 1px solid var(--line); padding: 12px 16px; }
+    .bar > div { max-width: 728px; margin: 0 auto; }
+  </style>
+</head>
+<body>
+<main>
+  <div class="row"><img src="icons/icon48.png" width="36" height="36" alt=""><h1>TezLoad options</h1></div>
+  <form id="form">
+    <section class="card">
+      <h2>Catching downloads</h2>
+      <label class="check"><input type="checkbox" id="enabled"><span>Send browser downloads to TezLoad</span></label>
+      <p class="dim">Hold <b>Alt</b> while you click a link to let the browser download it instead. If TezLoad is closed or
+        does not answer in 5 seconds, the browser continues by itself. Downloads that come from a sent form always stay in the browser.</p>
+      <div class="two">
+        <label class="field"><span>Always use TezLoad on these sites</span>
+          <textarea id="allowSites" spellcheck="false" placeholder="example.com" aria-describedby="sites-help"></textarea></label>
+        <label class="field"><span>Never use TezLoad on these sites</span>
+          <textarea id="blockSites" spellcheck="false" placeholder="example.org" aria-describedby="sites-help"></textarea></label>
+      </div>
+      <p id="sites-help" class="dim">One site on each line. Subdomains are included. "Always" ignores the type and size
+        rules below. If a site is in both lists, "never" wins.</p>
+      <label class="field"><span>Only these file types (leave empty for all types)</span>
+        <input type="text" id="fileTypes" class="grow" size="50" spellcheck="false" placeholder="zip exe pdf mp4"></label>
+      <label class="field"><span>Smallest file size in KB (0 means any size)</span>
+        <input type="number" id="minSizeKB" min="0" step="1"></label>
+      <p class="dim">When a site does not tell the size, TezLoad takes the file.</p>
+    </section>
+    <section class="card">
+      <h2>Videos</h2>
+      <label class="check"><input type="checkbox" id="videoButton"><span>Show the download button on videos</span></label>
+      <label class="field"><span>Sites where the button is hidden</span>
+        <textarea id="hiddenSites" spellcheck="false"></textarea></label>
+      <label class="check"><input type="checkbox" id="videoSignIn" aria-describedby="signin-help"><span>Use my sign-in for videos</span></label>
+      <p id="signin-help" class="dim">Off: TezLoad looks at the video page like a visitor who is not signed in. On: when you
+        open the quality list, the extension gives TezLoad the cookies of that site, so it can see videos that your own account
+        can already watch. Cookies work like a key to your account. TezLoad uses them only for that video and does not keep them afterwards.
+        Some sites may limit accounts that download a lot. This does not unlock paid or protected videos.</p>
+    </section>
+    <section class="card">
+      <h2>Private windows</h2>
+      <p id="private" role="status"></p>
+      <p class="dim">The extension uses one background worker for normal and private windows. It keeps things from
+        private windows only in memory until the browser closes, and uses only the private cookies. The TezLoad app shows these
+        downloads only until you close it, and does not save them in its list. The downloaded files stay on your PC.</p>
+      <button type="button" id="manage">Open the extension's browser settings</button>
+    </section>
+  </form>
+</main>
+<div class="bar"><div class="row"><button class="main" type="submit" form="form">Save</button><span id="status" role="status"></span></div></div>
+<script type="module" src="options.js"></script>
+</body>
+</html>
