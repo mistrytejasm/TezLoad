@@ -353,7 +353,8 @@ in [manual tests](docs/MANUAL_TESTS.md).
 - Real Chrome and real Brave. The extension was tested in Chromium, which both are built on.
 - The right-click menu and private windows in a real browser.
 - The icon next to the clock, Windows messages, and a real sleep or shutdown.
-- Uninstalling, and installing on a new Windows user account. Installing on one laptop worked.
+- Installing on a new Windows user account. Installing on one laptop worked.
+- Uninstalling while TezLoad is running, and deleting the settings during it. A normal uninstall worked.
 - Video qualities above 432p. The way is the same, but only smaller test videos were used.
 - Losing the Wi-Fi and closing the lid on a real laptop.
 

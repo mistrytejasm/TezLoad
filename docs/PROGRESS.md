@@ -16,8 +16,8 @@ To continue: read this file and `docs/DESIGN.md`, then do the "Next" step.
   Tested with the real yt-dlp, Deno and ffmpeg against a local server, plus one live YouTube test.
 - Phase 2, window: `tezload/ui` with all dialogs, tray, light and dark look, English, Hindi and
   Gujarati. End-to-end tests with a real browser, host and app: `tests/e2e`.
-- Phase 6: the build of the app and the installer (`packaging/`). Installing works, uninstalling
-  is NOT TESTED yet.
+- Phase 6: the build of the app and the installer (`packaging/`). Installing and
+  uninstalling work.
 - The code review of phases 2 to 6 found 17 problems. All are fixed or written down below.
 - The review of the window code found 13 problems. All are fixed, each with a test
   (`tests/ui/test_window_review.py`).
@@ -25,12 +25,12 @@ To continue: read this file and `docs/DESIGN.md`, then do the "Next" step.
 
 ## Next
 - The installer was run on the laptop: install, launch, download, pause, resume and video work.
-  Test the uninstaller (ask first, the user may be using the app). Then `docs/MANUAL_TESTS.md`.
-- The user decides about the new owner of the ffmpeg builds (see below).
+  Uninstalling works with the test installer. The user keeps TezLoad installed and uses it.
+- The checks in `docs/MANUAL_TESTS.md`, first of all real Chrome and Brave.
 
 ## Known problems
 - ffmpeg updates are refused: its project moved to a new GitHub owner, and a person must approve that
-  first (`SOURCES` in `tezload/media/updater.py`).
+  first. On 2026-12-27 the user decided to keep them blocked (`SOURCES` in `tezload/media/updater.py`).
 - The speed limit for all downloads counts for each video separately, so several videos at the same
   time can be faster than the limit.
 - After a power cut, a half-finished video can hold damaged data, because yt-dlp does not force its
