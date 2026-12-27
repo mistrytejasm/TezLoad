@@ -102,8 +102,10 @@ class Api(Protocol):
         """Returns how many were added. Links already in the list are skipped."""
 
     # Video
-    async def probe_media(self, url: str, context: RequestContext | None = None) -> MediaInfo:
-        """May take a minute."""
+    async def probe_media(
+        self, url: str, context: RequestContext | None = None, longest: int = 5000
+    ) -> MediaInfo:
+        """May take a minute. `longest` limits how many videos of a playlist are listed."""
 
     async def add_media(
         self,
@@ -114,8 +116,10 @@ class Api(Protocol):
         start_now: bool = True,
         file_name: str = "",
         context: RequestContext | None = None,
+        hold: bool = False,
     ) -> list[int]:
-        """`entries` are positions in info.entries for a playlist: one download for each."""
+        """`entries` are positions in info.entries for a playlist: one download for each.
+        `hold` keeps it waiting for confirm()."""
 
     async def tool_status(self, check: bool = False) -> list[ToolStatus]:
         """check=True asks the official release pages for the latest versions."""

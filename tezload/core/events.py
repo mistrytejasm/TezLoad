@@ -69,6 +69,15 @@ class ConfirmDownload:
 
     download_id: int
     info: LinkInfo
+    checking: bool = False  # the server was slow; LinkChecked follows
+
+
+@dataclass(frozen=True, slots=True)
+class LinkChecked:
+    """The late answer of a slow server, for a download that still waits for the user."""
+
+    download_id: int
+    info: LinkInfo
 
 
 @dataclass(frozen=True, slots=True)
@@ -162,6 +171,7 @@ Event = (
     DownloadAdded
     | DownloadChanged
     | ConfirmDownload
+    | LinkChecked
     | ChooseLinks
     | QueueStateChanged
     | ListsChanged

@@ -12,23 +12,24 @@ from tezload.media.formats import explain, media_info, split_entry
 from tezload.media.process import capture, private_folder, tool_env
 from tezload.media.tools import Tools, find_tools
 
-LONGEST_LIST = 5000
 PROBE_SECONDS = 180
 
 
-async def probe_media(url: str, context: RequestContext, proxy: str | None = None) -> MediaInfo:
+async def probe_media(
+    url: str, context: RequestContext, proxy: str | None = None, longest: int = 5000
+) -> MediaInfo:
     """Cancelling this ends yt-dlp and everything it started."""
     check_web(url)
-    info = await _ask(url, context, proxy)
+    info = await _ask(url, context, proxy, longest)
     if not isinstance(info, dict):
         raise DownloadError(ErrorCode.UNSUPPORTED, "No video or audio was found on this page")
     return await asyncio.to_thread(media_info, info, url)
 
 
-async def _ask(url: str, context: RequestContext, proxy: str | None):
+async def _ask(url: str, context: RequestContext, proxy: str | None, longest: int):
     tools = await asyncio.to_thread(find_tools)
     page, number = split_entry(url)
-    items = str(number) if page != url else f"1:{LONGEST_LIST}"
+    items = str(number) if page != url else f"1:{longest}"
     async with private_folder() as private:
         args = [
             *common_args(tools, private, page, context),

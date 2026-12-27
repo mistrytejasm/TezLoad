@@ -19,17 +19,34 @@ def group(formats, name: str) -> list[MediaFormat]:
 def audio_choices(formats, video: MediaFormat | None = None) -> list[MediaFormat]:
     """All sound formats, the best partner for this video first.
 
-    The original language comes before translated sound. A sound of the same family as the video
-    comes next, because then the result stays an ordinary MP4 or WebM file.
+    The original language comes before translated sound, and a sound with a known size before one
+    without. A sound of the same family as the video comes next, because then the result stays an
+    ordinary MP4 or WebM file.
     """
+    sounds = [f for f in formats if f.group == "audio"]
+
+    def main(sound: MediaFormat):
+        note = sound.note.casefold()
+        return ("original" in note, "default" in note, sound.bitrate or 0)
+
+    # Only one copy of the main sound may be marked, so its language counts and not the mark.
+    language = max(sounds, key=main).language if sounds else None
 
     def rank(sound: MediaFormat):
         note = sound.note.casefold()
-        original = "original" in note or "default" in note
         fits = video is None or _family(sound.ext) == _family(video.ext)
-        return (original, "drc" not in note, fits, sound.bitrate or 0, sound.size or 0)
+        return (
+            "original" in note,
+            sound.language == language,
+            bool(sound.size),
+            "default" in note,
+            "drc" not in note,
+            fits,
+            sound.bitrate or 0,
+            sound.size or 0,
+        )
 
-    return sorted((f for f in formats if f.group == "audio"), key=rank, reverse=True)
+    return sorted(sounds, key=rank, reverse=True)
 
 
 def _family(ext: str) -> str:
@@ -83,6 +100,16 @@ def codec(name: str | None) -> str:
 
 def codecs(item: MediaFormat) -> str:
     return " + ".join(filter(None, (codec(item.video_codec), codec(item.audio_codec))))
+
+
+def describe(picked, convert: str | None = None) -> str:
+    """One line for the formats that were picked, for example "1080p60 · MP4 · H.264 + AAC"."""
+    first = picked[0]
+    fps = f"{first.fps:.0f}" if first.height and (first.fps or 0) > 31 else ""
+    names = " + ".join(filter(None, map(codecs, picked)))
+    parts = [quality(first) + fps, first.hdr, first.ext.upper(), names]
+    text = " · ".join(dict.fromkeys(filter(None, parts)))
+    return f"{text} \N{RIGHTWARDS ARROW} {convert.upper()}" if convert else text
 
 
 def is_lossless(item: MediaFormat) -> bool:

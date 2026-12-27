@@ -18,7 +18,7 @@ Failure: `{"v":1, "id":"<same>", "ok":false, "error":{"code":"...", "message":".
 | `probe_media` | `url`, `title?`, `referrer?`, `userAgent?`, `cookies?` (only after the user allowed it), `private?` | `probeId` |
 | `media_formats` | `probeId`, `page` (from 0) | `state` (`working`, `ready`, `failed`), `title`, `formats`, `page`, `pages` |
 | `cancel_probe` | `probeId` | none |
-| `add_media` | `probeId`, `formatIds` (1 to 2), `audioOnly?`, `convertAudio?` (`mp3`, `m4a`, `flac`, `wav`) | `accepted` |
+| `add_media` | `probeId`, `formatIds` (1 to 2), `audioOnly?`, `convertAudio?` (`mp3`, `m4a`, `flac`, `wav`) | `accepted`, `asking` (the user must confirm it in the app) |
 | `get_settings` | none | `captureEnabled` |
 | `status` | none | `active`, `queued`, `speed` |
 

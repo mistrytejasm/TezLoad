@@ -1,7 +1,7 @@
 import { cleanSettings } from "./lib/rules.js";
 
 const $ = (id) => document.getElementById(id);
-const CHECKS = ["enabled", "videoButton", "videoSignIn"];
+const CHECKS = ["enabled", "videoButton", "videoAhead", "videoSignIn"];
 const LISTS = ["allowSites", "blockSites", "hiddenSites"];
 const words = (text) => text.split(/[\s,;]+/).filter(Boolean);
 

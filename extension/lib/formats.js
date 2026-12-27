@@ -43,10 +43,19 @@ function detail(f, sound) {
   return [String(f.ext ?? "").toUpperCase(), codecs, language, note, size && (guess ? `about ${size}` : size)].filter(Boolean).join(" · ");
 }
 
-/** The best sound to join with a silent video: original language, same file family, then bitrate. */
+/** The best sound to join with a silent video: original language, known size, same file family, then bitrate. */
 function soundFor(video, sounds) {
+  const marks = (a) => [/original/i, /default/i].map((mark) => Number(mark.test(a.note ?? "")));
+  // Only one copy of the main sound may be marked, so its language counts and not the mark.
+  const { language } = [...sounds].sort((a, b) => {
+    const [x, y] = [marks(a), marks(b)];
+    return y[0] - x[0] || y[1] - x[1] || (b.bitrate ?? 0) - (a.bitrate ?? 0);
+  })[0] ?? {};
   const family = video.ext === "webm" ? ["webm", "weba", "opus", "ogg"] : ["m4a", "mp4", "aac"];
-  const score = (a) => [/original|default/i.test(a.note ?? "") ? 1 : 0, family.includes(a.ext) ? 1 : 0, a.bitrate ?? 0];
+  const score = (a) => [
+    marks(a)[0], a.language === language ? 1 : 0, a.size > 0 ? 1 : 0, marks(a)[1],
+    /drc/i.test(a.note ?? "") ? 0 : 1, family.includes(a.ext) ? 1 : 0, a.bitrate ?? 0,
+  ];
   return sounds.reduce((best, a) => {
     if (!best) return a;
     const [x, y] = [score(a), score(best)];

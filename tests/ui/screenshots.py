@@ -8,6 +8,7 @@ import random
 import subprocess
 import sys
 import tempfile
+from dataclasses import replace
 from pathlib import Path
 
 FOLDER = Path(__file__).resolve().parents[2] / "build" / "screens"
@@ -21,7 +22,7 @@ def draw(scale: str) -> None:
 
     from tests.ui.fake import MB, PLAYLIST, FakeService, make_segments, sample_downloads
     from tezload.core import events as ev
-    from tezload.core.models import AfterAction, DuplicateInfo, LinkInfo
+    from tezload.core.models import AfterAction, DuplicateInfo, LinkInfo, MediaFormat
     from tezload.ui import i18n, theme
     from tezload.ui.application import App
     from tezload.ui.bridge import Bridge
@@ -151,6 +152,15 @@ def draw(scale: str) -> None:
         wait(50)
         dialog = window._question[1]
         save(dialog, "confirm")
+        dialog.close_quietly()
+        picture = MediaFormat("299", "video", "mp4", 1080, 1920, 60, "avc1.64", size=269 * MB)
+        sound = MediaFormat("140", "audio", "m4a", audio_codec="mp4a.40.2", size=10 * MB)
+        film = replace(info, url="https://example.com/watch", file_name="Holiday film")
+        film = replace(film, size=279 * MB, formats=(picture, sound))
+        control.on_event(ev.ConfirmDownload(3, film))
+        wait(50)
+        dialog = window._question[1]
+        save(dialog, "confirm-video")
         dialog.close_quietly()
     app.shut_down()
     os._exit(0)  # no need to take the windows apart

@@ -27,6 +27,11 @@ PAGE = f"""<!doctype html><title>Two videos</title><body style="margin:20px;font
 <form method="post" action="/get/form.zip"><button id="post">Post</button></form>
 <script>window.pressed=0;addEventListener('keydown',()=>pressed++);
 fetch('/live/master.m3u8');fetch('/live/manifest.mpd');fetch('/live/seg1.ts');</script>{LINKS}"""
+PLAYING = """<!doctype html><title>Playing</title><body style="margin:20px">
+<canvas id="c" hidden></canvas>
+<video id="one" muted autoplay style="width:640px;height:360px"></video>
+<script>const g = c.getContext('2d'); setInterval(() => g.fillRect(0, 0, 9, 9), 50);
+one.srcObject = c.captureStream();</script>"""
 TYPES = {
     ".m3u8": "application/vnd.apple.mpegurl",
     ".mpd": "application/dash+xml",
@@ -40,6 +45,8 @@ class Handler(BaseHTTPRequestHandler):
         body, kind = b"x" * 800_000, TYPES.get(Path(path).suffix, "application/zip")
         if path == "/":
             body, kind = PAGE.encode(), "text/html"
+        if path == "/playing":
+            body, kind = PLAYING.encode(), "text/html"
         self.send_response(200)
         self.send_header("Content-Type", kind)
         self.send_header("Content-Length", str(len(body)))
@@ -82,7 +89,7 @@ FAKE_APP = """() => {
     get_settings: {captureEnabled: true},
     add_download: {accepted: true},
     probe_media: {probeId: 'p1'},
-    add_media: {accepted: true},
+    add_media: {accepted: true, asking: true},
     media_formats: {state: 'ready', title, formats, page: 0, pages: 1},
   };
   chrome.runtime.sendNativeMessage = async (host, m) => {
@@ -185,6 +192,28 @@ def test_video_button_and_quality_list(browser, site, scheme):
     assert choice["formatIds"] == ["401", "140"]
     assert page.evaluate("pressed") == 0, "the page must not see keys pressed in our list"
     assert errors == []
+
+
+def test_the_list_is_ready_before_the_click(browser, site):
+    worker = worker_of(browser)
+    page = browser.new_page()
+    page.goto(site + "playing")
+    wait_for(lambda: sent(worker, "media_formats"))  # nobody has clicked
+    page.wait_for_timeout(500)
+    asked = len(worker.evaluate("globalThis.sent"))
+    box = page.locator("#one").bounding_box()
+    for _ in range(2):  # each click shows the same list at once
+        page.mouse.click(box["x"] + box["width"] - 50, box["y"] + 26)
+        page.wait_for_timeout(400)
+        page.screenshot(path=SHOTS / "ready.png")
+        assert len(worker.evaluate("globalThis.sent")) == asked
+        page.keyboard.press("Escape")
+    page.mouse.click(box["x"] + box["width"] - 50, box["y"] + 26)
+    page.wait_for_timeout(400)
+    page.keyboard.press("Enter")
+    assert wait_for(lambda: sent(worker, "add_media"))[0]["formatIds"] == ["401", "140"]
+    page.wait_for_timeout(300)
+    page.screenshot(path=SHOTS / "sent.png")
 
 
 def test_popup_options_and_links(browser, site, scheme):

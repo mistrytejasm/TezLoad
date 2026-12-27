@@ -2,6 +2,7 @@ import test, { beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { installChrome, startWorker, addItem, never, fail, send, fromPage, fromExtension } from "./chrome-mock.mjs";
 import { LIMITS } from "../../extension/lib/app.js";
+import { PATIENCE } from "../../extension/lib/video.js";
 
 LIMITS.reply = 80;
 LIMITS.name = 15;
@@ -327,7 +328,7 @@ test("C5: the page address is always tried first", async () => {
   const reply = await send({ type: "formats", token }, fromPage());
   assert.equal(reply.state, "ready");
   assert.equal(reply.groups[0].options[0].label, "360p");
-  assert.deepEqual(await send({ type: "add_media", token, choice: { ids: ["18"] } }, fromPage()), { ok: true });
+  assert.deepEqual(await send({ type: "add_media", token, choice: { ids: ["18"] } }, fromPage()), { ok: true, asking: false });
   assert.deepEqual(mock.sent.at(-1).formatIds, ["18"]);
 });
 
@@ -373,6 +374,130 @@ test("cookies go into probe_media only after the user allowed it", async () => {
   assert.equal(mock.sent.at(-1).cookies.length, 1);
 });
 
+// Quick lists
+
+const probes = () => mock.sent.filter((m) => m.type === "probe_media");
+/** The app answers for each address with what `states` says now. */
+function answersFor(states) {
+  const urls = {};
+  mock.app = (m) => {
+    if (m.type === "probe_media") { const probeId = `p${Object.keys(urls).length}`; urls[probeId] = m.url; return { probeId }; }
+    if (m.type !== "media_formats") return okApp(m);
+    const state = states[urls[m.probeId]] ?? "working";
+    if (state === "ready") return { state, title: urls[m.probeId], formats, page: 0, pages: 1 };
+    return state === "working" ? { state } : { state: "failed", code: state, message: "x" };
+  };
+}
+const page = "https://site.example/page";
+const stream = "https://a.b/x.m3u8";
+
+test("a list that is known opens at once, without asking the app again", async () => {
+  answersFor({ [page]: "ready" });
+  const { token } = await send({ type: "probe", ahead: true }, fromPage());
+  await send({ type: "formats", token }, fromPage());
+  const asked = mock.sent.length;
+  const again = await send({ type: "probe" }, fromPage());
+  assert.equal(again.state, "ready");
+  assert.equal(again.token, token);
+  assert.equal(again.groups[0].options[0].label, "360p");
+  assert.equal(mock.sent.length, asked);
+  const fresh = await send({ type: "probe", fresh: true }, fromPage());
+  assert.equal(fresh.state, "working");
+  assert.equal(probes().length, 2);
+});
+
+test("a click joins the look-up that is already going on", async () => {
+  answersFor({});
+  const first = await send({ type: "probe", ahead: true }, fromPage());
+  assert.deepEqual(await send({ type: "probe" }, fromPage()), { state: "working", token: first.token });
+  assert.equal(probes().length, 1);
+});
+
+test("a failed look-up is not remembered", async () => {
+  answersFor({ [page]: "internal" });
+  const { token } = await send({ type: "probe" }, fromPage());
+  assert.equal((await send({ type: "formats", token }, fromPage())).state, "failed");
+  assert.equal((await send({ type: "probe" }, fromPage())).state, "working");
+  assert.equal(probes().length, 2);
+});
+
+test("a new page in the same tab ends the old look-up", async () => {
+  answersFor({});
+  await send({ type: "probe" }, fromPage());
+  await send({ type: "probe" }, fromPage({ url: "https://site.example/next" }));
+  assert.deepEqual(mock.sent.filter((m) => m.type === "cancel_probe").map((m) => m.probeId), ["p0"]);
+  assert.equal(probes().at(-1).url, "https://site.example/next");
+});
+
+test("nothing is looked up before a click when it is off, private, or would need cookies", async () => {
+  const early = (tab) => send({ type: "probe", ahead: true }, fromPage(tab));
+  assert.equal((await early({ incognito: true })).state, "idle");
+  for (const settings of [{ videoAhead: false }, { videoSignIn: true }]) {
+    mock.chrome.storage.local.data.settings = settings;
+    assert.equal((await early()).state, "idle");
+  }
+  assert.equal(mock.sent.length, 0);
+  assert.equal((await send({ type: "probe" }, fromPage())).state, "working");
+});
+
+test("a slow page: the stream that the browser saw is used after a while", async (t) => {
+  const old = { ...PATIENCE };
+  t.after(() => Object.assign(PATIENCE, old));
+  await seen(stream, "application/x-mpegurl");
+  answersFor({ [stream]: "ready" });
+  const { token } = await send({ type: "probe" }, fromPage());
+  const next = () => send({ type: "formats", token }, fromPage());
+  assert.equal((await next()).state, "working");
+  assert.equal(probes().length, 1, "the page gets some seconds first");
+  PATIENCE.second = 0;
+  await next();
+  assert.equal(probes().at(-1).url, stream);
+  assert.equal((await next()).state, "working", "the page may still answer");
+  PATIENCE.page = 0;
+  const reply = await next();
+  assert.deepEqual([reply.state, reply.title], ["ready", stream]);
+  assert.equal(mock.sent.at(-1).type, "cancel_probe");
+  await send({ type: "add_media", token, choice: { ids: ["18"] } }, fromPage());
+  assert.equal(mock.sent.at(-1).probeId, "p1");
+});
+
+test("D8: also with two look-ups, a protected video stops both", async (t) => {
+  const old = { ...PATIENCE };
+  t.after(() => Object.assign(PATIENCE, old));
+  PATIENCE.second = 0;
+  for (const bad of [page, stream]) {
+    await seen(stream, "application/x-mpegurl");
+    const states = {};
+    answersFor(states);
+    const { token } = await send({ type: "probe" }, fromPage());
+    await send({ type: "formats", token }, fromPage());
+    states[bad] = "protected";
+    const reply = await send({ type: "formats", token }, fromPage());
+    assert.match(reply.message, /protected/);
+    assert.equal(mock.sent.at(-1).type, "cancel_probe");
+  }
+});
+
+test("a page without a list of qualities falls back to the stream", async () => {
+  await seen(stream, "application/x-mpegurl");
+  answersFor({ [stream]: "ready" });
+  const real = mock.app;
+  mock.app = (m) => (m.type === "media_formats" && m.probeId === "p0" ? { state: "ready", formats: [], page: 0, pages: 1 } : real(m));
+  const { token } = await send({ type: "probe" }, fromPage());
+  await send({ type: "formats", token }, fromPage());
+  assert.equal((await send({ type: "formats", token }, fromPage())).title, stream);
+});
+
+test("after a restart of the app the old list is dropped", async () => {
+  answersFor({ [page]: "ready" });
+  const { token } = await send({ type: "probe" }, fromPage());
+  await send({ type: "formats", token }, fromPage());
+  const real = mock.app;
+  mock.app = (m) => { if (m.type === "add_media") throw fail("not_found"); return real(m); };
+  assert.equal((await send({ type: "add_media", token, choice: { ids: ["18"] } }, fromPage())).ok, false);
+  assert.equal((await send({ type: "probe" }, fromPage())).state, "working");
+});
+
 // Who may ask for what
 
 test("strangers and pages cannot use what is not theirs", async () => {
@@ -384,10 +509,6 @@ test("strangers and pages cannot use what is not theirs", async () => {
   const { token } = await send({ type: "probe" }, fromPage());
   assert.equal((await send({ type: "formats", token }, fromPage({ id: 2 }))).state, "failed", "another tab's list");
   assert.equal((await send({ type: "add_media", token, choice: { ids: ["1"] } }, fromPage({ id: 2 }))).ok, false);
-  await send({ type: "cancel_probe", token }, fromPage({ id: 2 }));
-  assert.notEqual(mock.sent.at(-1).type, "cancel_probe", "another tab's list");
-  await send({ type: "cancel_probe", token }, fromPage());
-  assert.equal(mock.sent.at(-1).type, "cancel_probe");
 });
 
 test("hide on this site is saved, but not for private windows", async () => {

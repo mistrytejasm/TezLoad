@@ -61,3 +61,15 @@ test("choices from a page are checked", () => {
     assert.equal(checkChoice(bad), null);
   }
 });
+
+test("the sound that is added has a known size, so the total can be shown", () => {
+  const video = f("299", "video", { height: 1080, size: 1000 });
+  const sounds = [
+    f("233", "audio", { language: "en", note: "Default, high" }),
+    f("140", "audio", { ext: "m4a", language: "en", bitrate: 129, size: 200, note: "medium" }),
+    f("140-hi", "audio", { ext: "m4a", language: "hi", bitrate: 300, size: 500, note: "medium" }),
+  ];
+  const [both] = groupFormats([video, ...sounds]);
+  assert.deepEqual(both.options[0].ids, ["299", "140"]);
+  assert.match(both.options[0].detail, /1\.2 KB/);
+});

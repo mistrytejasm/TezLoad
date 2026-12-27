@@ -52,5 +52,8 @@ More problems and answers: [README, section 15](../README.md#15-common-problems)
 ## Your data
 - TezLoad sends nothing about you to anyone. It only contacts the sites you download from, and the
   official release pages when you check for updates of the video tools.
+- When a video starts in the browser, TezLoad asks that same site for its qualities, as a visitor who
+  is not signed in. To stop this, turn off **Look for the qualities before I click** in the options
+  of the extension. Private windows never do it.
 - Settings and the list are in `%LOCALAPPDATA%\TezLoad`. Passwords are in Windows Credential Manager.
 - Logs contain no links, cookies or passwords.

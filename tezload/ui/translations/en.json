@@ -62,6 +62,7 @@
     "add.refuse": "Do not download",
     "add.remember_login": "Remember this login in Windows Credential Manager",
     "add.size": "Size: {size}",
+    "add.size_about": "Size: about {size}",
     "add.size_unknown": "Size not known",
     "add.title": "Add a download",
     "after.exit": "Close TezLoad",

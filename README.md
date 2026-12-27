@@ -184,7 +184,12 @@ TezLoad saves its position every second. After a crash or a power cut, start Tez
 
 ![Choosing the quality of a video](docs/images/video.png)
 
-In the browser, you can also press the **Download** button that appears on a video.
+In the browser, press the **Download** button that appears on a video. TezLoad looks for the qualities
+as soon as the video starts, so the list is usually there when you click, and it stays there for the
+next click. Pick a quality. *You should see* a TezLoad window with the quality, the size, the name and
+the folder. The download starts when you press **Download now**.
+
+![TezLoad asks before a video download](docs/images/confirm-video.png)
 
 For a playlist, TezLoad shows a list with check boxes and one quality for all.
 
@@ -264,7 +269,8 @@ Open them with **Tools > Settings** (Ctrl+,).
 
 Right-click the TezLoad button in the browser and choose **Options** for the settings of the
 extension: sites that always or never use TezLoad, file types, the smallest size, the button on
-videos, and your sign-in for videos (off at the start).
+videos, looking for qualities before you click (on at the start), and your sign-in for videos (off at
+the start).
 
 ## 13. Update TezLoad and the video tools
 

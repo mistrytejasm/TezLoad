@@ -73,6 +73,9 @@
   let show = false;
   let timer;
   let panel; // {node, opener, closed}
+  const looks = new Map(); // look-ups that are still going on
+  let lookedAhead; // the address that was looked up before a click
+  let calm; // the address at the last check
   const buttons = new Map(); // video -> {node, dx, dy}
 
   function prepare() {
@@ -111,6 +114,7 @@
       }
     }
     if (!visible.length) return;
+    lookAhead(visible.map(([video]) => video));
     prepare();
     for (const [video, box] of visible) {
       const button = buttons.get(video) ?? addButton(video);
@@ -120,6 +124,35 @@
       button.node.style.left = `${clamp(Math.min(box.right, innerWidth) - width - 10 + button.dx, innerWidth - width)}px`;
       button.node.style.top = `${clamp(Math.max(box.top, 0) + 10 + button.dy, innerHeight - 32)}px`;
     }
+  }
+
+  /** Finds the qualities before the user asks. Short clips and loops are ads, previews or decoration. */
+  function lookAhead(videos) {
+    const steady = calm === location.href;
+    calm = location.href;
+    if (!steady || lookedAhead === calm || panel) return;
+    if (!videos.some((video) => video.readyState > 0 && !video.loop && video.duration > 5)) return;
+    lookedAhead = calm;
+    look({ ahead: true });
+  }
+
+  /** One look-up for each address, shared by the early look and the list. Ends with the final answer. */
+  function look({ mediaId, ahead, fresh }) {
+    const key = `${location.href}\n${mediaId ?? ""}`;
+    if (looks.has(key) && !fresh) return looks.get(key);
+    const run = (async () => {
+      const began = Date.now();
+      let reply = await ask({ type: "probe", mediaId, ahead, fresh });
+      const token = reply?.token;
+      while (reply?.state === "working") {
+        if (Date.now() - began > GIVE_UP) return { state: "failed", message: "This is taking too long. Try again later." };
+        reply = await ask({ type: "formats", token });
+        if (reply?.state === "working") await new Promise((resolve) => setTimeout(resolve, 1000));
+      }
+      return { ...reply, token };
+    })().finally(() => { if (looks.get(key) === run) looks.delete(key); });
+    looks.set(key, run);
+    return run;
   }
 
   function addButton(video) {
@@ -208,26 +241,21 @@
     find(mine, mediaId);
   }
 
-  async function find(mine, mediaId) {
+  async function find(mine, mediaId, fresh = false) {
     mine.title.textContent = "Looking for qualities";
-    mine.body.replaceChildren(make("p", { textContent: "This can take a few seconds. Close this box to cancel." }));
+    const seconds = make("p", { className: "hint" });
+    seconds.setAttribute("aria-hidden", "true"); // a screen reader would read every second
     const began = Date.now();
-    let reply = await ask({ type: "probe", mediaId });
-    const token = reply?.token;
-    while (!mine.closed && reply?.state === "working") {
-      if (Date.now() - began > GIVE_UP) {
-        reply = { state: "failed", message: "This is taking too long. Try again later." };
-        break;
-      }
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-      if (!mine.closed) reply = await ask({ type: "formats", token });
-    }
-    if (mine.closed) {
-      if (reply?.state === "working") ask({ type: "cancel_probe", token });
-      return;
-    }
-    if (reply?.state === "ready") list(mine, token, reply);
-    else problem(mine, reply?.message, () => find(mine, mediaId));
+    const count = setInterval(() => { seconds.textContent = `${Math.round((Date.now() - began) / 1000)} s`; }, 1000);
+    const words = make("p", { textContent: "Most sites need 5 to 15 seconds. You can close this box: TezLoad keeps looking." });
+    const slow = setTimeout(() => mine.body.replaceChildren(words, seconds), 300); // no flicker for a known list
+    let reply = await look({ mediaId, fresh });
+    if (reply.state === "idle") reply = await look({ mediaId }); // the early look was not allowed, a click is
+    clearInterval(count);
+    clearTimeout(slow);
+    if (mine.closed) return;
+    if (reply.state === "ready") list(mine, reply.token, reply, () => find(mine, mediaId, true));
+    else problem(mine, reply.message, () => find(mine, mediaId));
   }
 
   function problem(mine, text, retry) {
@@ -237,7 +265,7 @@
     mine.body.replaceChildren(make("p", { className: "bad", textContent: text || "Something went wrong." }), again);
   }
 
-  function list(mine, token, { title, groups }) {
+  function list(mine, token, { title, groups }, retry) {
     mine.title.textContent = title || document.title || "Video";
     const status = make("p", { className: "bad" });
     status.setAttribute("role", "status");
@@ -262,7 +290,8 @@
           const reply = await ask({ type: "add_media", token, choice });
           if (mine.closed) return;
           if (reply?.ok) {
-            mine.body.replaceChildren(make("p", { textContent: `Sent to TezLoad: ${option.label}.` }));
+            const next = reply.asking ? " Look at the TezLoad window to start it." : "";
+            mine.body.replaceChildren(make("p", { textContent: `Sent to TezLoad: ${option.label}.${next}` }));
             setTimeout(() => { if (panel === mine) closePanel(); }, 2500);
             return;
           }
@@ -274,7 +303,9 @@
       }
       return section;
     });
-    mine.body.replaceChildren(status, ...parts);
+    const again = make("button", { type: "button", className: "option", textContent: "Look again" });
+    again.addEventListener("click", retry);
+    mine.body.replaceChildren(status, ...parts, again);
     if (root.activeElement?.className === "close") mine.body.querySelector(".option")?.focus();
   }
 

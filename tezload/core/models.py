@@ -191,6 +191,8 @@ class LinkInfo:
     resumable: bool
     category_id: int | None
     save_dir: str
+    formats: tuple["MediaFormat", ...] = ()  # a video: the qualities that were picked
+    convert_audio: str | None = None
 
 
 class OnDuplicate(StrEnum):

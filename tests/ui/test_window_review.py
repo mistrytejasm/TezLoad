@@ -10,7 +10,14 @@ from PySide6.QtWidgets import QApplication
 
 from tests.ui.fake import MB, VIDEO, make_download
 from tezload.core import events as ev
-from tezload.core.models import AfterAction, ErrorCode, LinkInfo, RequestContext, Status
+from tezload.core.models import (
+    AfterAction,
+    ErrorCode,
+    LinkInfo,
+    MediaFormat,
+    RequestContext,
+    Status,
+)
 from tezload.ui import system
 from tezload.ui.widgets import Question
 
@@ -48,6 +55,41 @@ def test_a_started_download_is_never_refused_by_its_old_question(window, control
     control.on_event(ev.StatusChanged(700, Status.PROBING))
     assert window._question is None and not window._waiting
     assert not service.named("remove")
+
+
+def test_the_window_for_a_video_shows_quality_and_size(window, control):
+    picture = MediaFormat("299", "video", "mp4", 1080, 1920, 60, "avc1.64", size=100 * 1024**2)
+    sound = MediaFormat("140", "audio", "m4a", audio_codec="mp4a.40.2", size=5 * 1024**2)
+    show(control, make_download(700))
+    info = replace(INFO, size=105 * 1024**2, formats=(picture, sound))
+    control.on_event(ev.ConfirmDownload(700, info))
+    dialog = window._question[1]
+    assert dialog.quality.text() == "1080p60 · MP4 · H.264 + AAC"
+    assert dialog.quality.width() >= dialog.quality.sizeHint().width()
+    assert not dialog.quality.wordWrap()
+    assert dialog.quality.isVisible() and "105" in dialog.facts.text()
+    assert "about" not in dialog.facts.text() and not dialog.more.isVisible()
+    show(control, make_download(701))
+    guess = replace(picture, size_is_guess=True)
+    control.on_event(ev.ConfirmDownload(701, replace(info, formats=(guess, sound))))
+    dialog.close_quietly()
+    assert "about" in window._question[1].facts.text()
+
+
+def test_a_late_size_reaches_the_open_and_the_waiting_question(window, control, service):
+    show(control, make_download(700), make_download(701))
+    unknown = replace(INFO, size=None)
+    for number in (700, 701):
+        control.on_event(ev.ConfirmDownload(number, unknown, checking=True))
+    dialog = window._question[1]
+    assert not dialog.quality.isVisible() and "not known" not in dialog.facts.text()
+    dialog.name.setText("mine.zip")
+    dialog.name.textEdited.emit("mine.zip")
+    for number in (700, 701):
+        control.on_event(ev.LinkChecked(number, replace(INFO, size=3 * 1024**2)))
+    assert "3" in dialog.facts.text() and dialog.name.text() == "mine.zip"
+    dialog.close_quietly()
+    assert window._question[0] == 701 and "3" in window._question[1].facts.text()
 
 
 def test_the_same_question_is_never_asked_twice(window, control):

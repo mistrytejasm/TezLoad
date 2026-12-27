@@ -6,6 +6,7 @@ const SCHEMES = new Set(["http:", "https:", "ftp:", "ftps:"]);
 export const DEFAULTS = Object.freeze({
   enabled: true, // catch downloads
   videoButton: true,
+  videoAhead: true, // look for the qualities as soon as a video is there
   videoSignIn: false, // send the site's cookies when looking for video qualities
   allowSites: [], // always take, whatever the type or size
   blockSites: [], // never take
@@ -97,6 +98,7 @@ export function cleanSettings(saved) {
   return {
     enabled: flag(s.enabled, DEFAULTS.enabled),
     videoButton: flag(s.videoButton, DEFAULTS.videoButton),
+    videoAhead: flag(s.videoAhead, DEFAULTS.videoAhead),
     videoSignIn: flag(s.videoSignIn, DEFAULTS.videoSignIn),
     allowSites: list(s.allowSites, cleanSite),
     blockSites: list(s.blockSites, cleanSite),

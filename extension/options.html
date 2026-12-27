@@ -41,6 +41,9 @@
     <section class="card">
       <h2>Videos</h2>
       <label class="check"><input type="checkbox" id="videoButton"><span>Show the download button on videos</span></label>
+      <label class="check"><input type="checkbox" id="videoAhead" aria-describedby="ahead-help"><span>Look for the qualities before I click</span></label>
+      <p id="ahead-help" class="dim">When a video starts, TezLoad already asks that site for its qualities, so the list is
+        there when you click. In private windows, and while "Use my sign-in" is on, it waits for your click.</p>
       <label class="field"><span>Sites where the button is hidden</span>
         <textarea id="hiddenSites" spellcheck="false"></textarea></label>
       <label class="check"><input type="checkbox" id="videoSignIn" aria-describedby="signin-help"><span>Use my sign-in for videos</span></label>

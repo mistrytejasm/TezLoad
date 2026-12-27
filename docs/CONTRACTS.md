@@ -62,5 +62,6 @@ It emits `GrabFound`, `GrabProgress` and `GrabFinished`. Cancelling `run()` stop
 ## Downloads and queues
 - Every download has a `queue_id` (main queue = 1). `queued` means "waiting for its queue".
 - `add(start_now=True)` and `resume()` start at once. Queue limits apply to what the queue starts.
-- A browser download is stored at once, but held until `confirm()`.
+- A browser download, file or video, is stored at once, but held until `confirm()`.
+- `ConfirmDownload.checking` means that the size is still being looked up. `LinkChecked` brings it.
 - `DownloadAdded.download` is a copy. The UI keeps its own list and applies events to it.

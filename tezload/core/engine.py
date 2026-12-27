@@ -648,12 +648,14 @@ class Engine:
 
     # ---- video ----
 
-    async def probe_media(self, url: str, context: RequestContext | None = None) -> MediaInfo:
+    async def probe_media(
+        self, url: str, context: RequestContext | None = None, longest: int = 5000
+    ) -> MediaInfo:
         from tezload.media import probe
 
         url, _ = checked_url(url)
         env = self.manager.env_for(url, context or RequestContext())
-        return await probe.probe_media(url, env.context, proxy=env.proxy_url)
+        return await probe.probe_media(url, env.context, env.proxy_url, longest)
 
     async def add_media(
         self,
@@ -664,7 +666,9 @@ class Engine:
         start_now: bool = True,
         file_name: str = "",
         context: RequestContext | None = None,
+        hold: bool = False,
     ) -> list[int]:
+        """`hold` keeps it out of its queue until the user has answered."""
         kind = "x.mp3" if options.audio_only else "x.mp4"
         guess = self.describe(info.url, kind, None, True)
         chosen = (
@@ -678,9 +682,9 @@ class Engine:
             item.category_id = guess.category_id
             item.media_options = options.to_dict()
             # The first starts now. The rest of a playlist waits in the queue.
-            direct = start_now and number == 0
-            added.append(await self.manager.add(item, copy.deepcopy(context), direct))
-        if start_now and len(added) > 1:
+            direct = start_now and number == 0 and not hold
+            added.append(await self.manager.add(item, copy.deepcopy(context), direct, hold))
+        if start_now and not hold and len(added) > 1:
             self.queues.start(MAIN_QUEUE)
         return added
 

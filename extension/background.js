@@ -6,7 +6,7 @@ import { collectLinks, linkKind, mergeLinks } from "./lib/links.js";
 import { addMedia as addToList, classifyMedia, startsNewPage } from "./lib/media.js";
 import { hostOf, isGoodUrl, referrerFor } from "./lib/rules.js";
 import { changeSettings, forget, getSettings, read, update } from "./lib/state.js";
-import { addMedia, cancelProbe, getFormats, startProbe } from "./lib/video.js";
+import { addMedia, getFormats, startProbe } from "./lib/video.js";
 
 const WEB = { urls: ["http://*/*", "https://*/*"] };
 const quiet = () => {}; // errors may contain addresses, so they are never logged
@@ -187,10 +187,9 @@ const FROM_CONTENT = {
   page_restored: (_, { tab, frameId }) => (frameId === 0 ? forget(`media:${tab.id}`) : undefined),
   video_state: (_, { tab }) => buttonState(tab),
   hide_site: (_, { tab }) => hideButton(tab, true),
-  probe: ({ mediaId }, { tab, url }) => startProbe(tab, url, mediaId),
+  probe: ({ mediaId, ahead, fresh }, { tab, url }) => startProbe(tab, url, { mediaId, ahead, fresh }),
   formats: ({ token }, { tab }) => getFormats(tab.id, token),
   add_media: ({ token, choice }, { tab }) => addMedia(tab.id, token, choice),
-  cancel_probe: ({ token }, { tab }) => cancelProbe(tab.id, token),
 };
 
 const FROM_EXTENSION = {

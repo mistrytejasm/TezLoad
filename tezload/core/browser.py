@@ -4,7 +4,7 @@ import asyncio
 import logging
 import secrets
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from tezload.branding import APP_VERSION
 from tezload.core import events as ev
@@ -29,7 +29,8 @@ PAGE = 100
 MAX_PROBES = 20
 PROBE_LIFE = 30 * 60
 TOO_LATE = 3500  # milliseconds; after 5 seconds the browser downloads the file itself
-CHECK_TIME = 8  # seconds to look up a size before the dialog opens anyway
+CHECK_TIME = 3  # seconds to look up a size before the dialog opens anyway
+LONG_CHECK = 60  # after that the size stays unknown
 
 
 @dataclass
@@ -120,22 +121,32 @@ class BrowserRequests:
         return {"accepted": True}
 
     async def _ask_user(self, item: Download, info: LinkInfo, context: RequestContext) -> None:
-        if info.size is None:
-            try:
-                async with asyncio.timeout(CHECK_TIME):
-                    found = await self.engine.check_link(item.url, context)
-                info = LinkInfo(
-                    info.url,
-                    info.file_name,
-                    found.size,
-                    found.resumable,
-                    info.category_id,
-                    info.save_dir,
-                )
-            except Exception as err:  # the dialog can open without a size, and must always open
-                log.info("A new download could not be checked: %s", type(err).__name__)
+        if info.size is not None:
+            self._tell(item, ev.ConfirmDownload(item.id, info))
+            return
+        check = asyncio.create_task(self._look_up(info, context))
+        try:
+            done, _ = await asyncio.wait([check], timeout=CHECK_TIME)
+            if done:
+                self._tell(item, ev.ConfirmDownload(item.id, check.result()))
+                return
+            self._tell(item, ev.ConfirmDownload(item.id, info, checking=True))
+            self._tell(item, ev.LinkChecked(item.id, await check))
+        finally:
+            check.cancel()
+
+    def _tell(self, item: Download, event) -> None:
         if item.id in self.engine.manager.held:
-            self.engine.emit(ev.ConfirmDownload(item.id, info))
+            self.engine.emit(event)
+
+    async def _look_up(self, info: LinkInfo, context: RequestContext) -> LinkInfo:
+        try:
+            async with asyncio.timeout(LONG_CHECK):
+                found = await self.engine.check_link(info.url, context)
+            return replace(info, size=found.size, resumable=found.resumable)
+        except Exception as err:  # the dialog works without a size, and must always open
+            log.info("A new download could not be checked: %s", type(err).__name__)
+            return info
 
     async def _add_links(self, msg: dict) -> dict:
         links = {x["url"]: (x.get("text") or "")[:300] for x in msg["links"]}
@@ -160,7 +171,8 @@ class BrowserRequests:
                 old.task.cancel()
                 del self._probes[key]
         context = self._context(msg)
-        task = asyncio.create_task(self.engine.probe_media(msg["url"], context))
+        # The extension shows one video, so a long playlist would only cost time.
+        task = asyncio.create_task(self.engine.probe_media(msg["url"], context, longest=1))
         # Reading the exception here stops asyncio from logging it. It could hold a URL.
         task.add_done_callback(lambda t: t.cancelled() or t.exception())
         key = secrets.token_urlsafe(16)
@@ -210,8 +222,28 @@ class BrowserRequests:
             audio_only=msg.get("audioOnly", False),
             convert_audio=msg.get("convertAudio"),
         )
-        await self.engine.add_media(info, options, context=probe.context)
-        return {"accepted": True}
+        ask = self.engine.settings.confirm_browser_downloads
+        added = await self.engine.add_media(info, options, context=probe.context, hold=ask)
+        if ask:
+            item = self.engine.manager.items[added[0]]
+            self.engine.emit(ev.ConfirmDownload(item.id, _describe(item, info, options)))
+        return {"accepted": True, "asking": ask}
+
+
+def _describe(item: Download, info: MediaInfo, options: MediaOptions) -> LinkInfo:
+    known = {f.id: f for f in info.formats}
+    picked = tuple(known[name] for name in options.format_ids)
+    sizes = [f.size for f in picked]
+    return LinkInfo(
+        item.url,
+        item.file_name,
+        sum(sizes) if all(sizes) else None,
+        True,
+        item.category_id,
+        item.save_dir,
+        picked,
+        options.convert_audio,
+    )
 
 
 def format_message(f: MediaFormat) -> dict:

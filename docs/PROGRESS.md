@@ -25,8 +25,12 @@ To continue: read this file and `docs/DESIGN.md`, then do the "Next" step.
 
 - Network speed: the bottom bar and the details show what the whole PC downloads now, next to the
   speed of the file (`tezload/core/network.py`).
+- Videos in the browser: the look-up starts when the video starts, its result is kept for 25 minutes,
+  every quality shows its size, and the app asks before it downloads, like for files.
 
 ## Next
+- Run `python -m tests.endurance 120` again. The log of the run on 2026-12-27 was lost, so its result
+  is not known.
 - The installer was run on the laptop: install, launch, download, pause, resume and video work.
   Uninstalling works with the test installer. The user keeps TezLoad installed and uses it.
 - The checks in `docs/MANUAL_TESTS.md`, first of all real Chrome and Brave.

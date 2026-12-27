@@ -829,6 +829,8 @@ class MainWindow(QMainWindow):
         match event:
             case ev.ConfirmDownload():
                 self._queue_question(event.download_id, lambda: self._make_confirm(event))
+            case ev.LinkChecked():
+                self._late_info(event)
             case ev.FileChangedOnServer():
                 self._queue_question(event.download_id, lambda: self._make_changed(event))
             case ev.ChooseLinks():
@@ -886,7 +888,18 @@ class MainWindow(QMainWindow):
         row = self.model.get(event.download_id)
         if row is None:
             return None
-        return AddDialog.for_confirm(self.control, row.item, event.info)
+        return AddDialog.for_confirm(self.control, row.item, event.info, checking=event.checking)
+
+    def _late_info(self, event: ev.LinkChecked) -> None:
+        """The size came after the question. It is open, or it waits behind another one."""
+        item_id = event.download_id
+        if self._question and self._question[0] == item_id:
+            if isinstance(self._question[1], AddDialog):
+                self._question[1].late_info(event.info)
+            return
+        known = ev.ConfirmDownload(item_id, event.info)
+        make = lambda: self._make_confirm(known)  # noqa: E731
+        self._waiting = deque((i, make if i == item_id else old) for i, old in self._waiting)
 
     def _make_changed(self, event: ev.FileChangedOnServer) -> Dialog | None:
         row = self.model.get(event.download_id)

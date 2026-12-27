@@ -19,7 +19,7 @@ from tezload.core.models import (
     Status,
 )
 from tezload.ipc.protocol import ProtocolError, check_url
-from tezload.ui import formatting
+from tezload.ui import formats, formatting
 from tezload.ui.bridge import readable
 from tezload.ui.controller import Controller
 from tezload.ui.i18n import tr, tr_error
@@ -74,6 +74,8 @@ class AddDialog(Dialog):
         self.facts = label(tr("add.paste_link"), "muted")
         self.video = button(tr("add.look_for_video"), self._to_video, icon="video")
         self.video.hide()
+        self.quality = label("")
+        self.quality.setWordWrap(False)  # a second line would be cut off
         self.name = QLineEdit()
         self.name.textEdited.connect(self._name_was_edited)
         self.folder = FolderEdit(self.control.folder_for(None))
@@ -89,6 +91,9 @@ class AddDialog(Dialog):
         link.setLayout(row(self.url, self.again, stretch=0))
         add_field(fields, tr("add.link"), link, self.url)
         fields.addRow("", row(self.facts, self.video, stretch=0))
+        add_field(fields, tr("video.quality"), self.quality)
+        fields.setRowVisible(self.quality, False)
+        self._fields = fields
         add_field(fields, tr("add.name"), self.name)
         add_field(fields, tr("add.folder"), self.folder, self.folder.edit)
         add_field(fields, tr("add.category"), self.category)
@@ -140,19 +145,34 @@ class AddDialog(Dialog):
             caption.setMinimumWidth(width)
 
     @classmethod
-    def for_confirm(cls, control: Controller, item: Download, info: LinkInfo, parent=None):
+    def for_confirm(
+        cls, control: Controller, item: Download, info: LinkInfo, parent=None, checking=False
+    ):
         """The browser sent this download, and the engine waits for an answer."""
         self = cls(control, parent=parent)
         self.mode, self.item = "confirm", item
         self._fill(item)
         self.setWindowTitle(tr("add.from_browser"))
-        self._show_info(replace_info(info, item))
+        self.late_info(info)
+        if checking:
+            self._say(tr("add.checking"))
         self.remember.setChecked(True)
         self.remember.setEnabled(False)  # confirm() cannot carry a login, so it must be saved
+        if info.formats:
+            self._show_video(info)
         if is_private(item):  # saving a login would leave a trace of the site
             self.login.hide()
         self.cancel.setText(tr("add.refuse"))
         return self
+
+    def late_info(self, info: LinkInfo) -> None:
+        """Shows the size. What the user has typed or picked stays."""
+        self._show_info(replace_info(info, self.item))
+
+    def _show_video(self, info: LinkInfo) -> None:
+        self.quality.setText(formats.describe(info.formats, info.convert_audio))
+        self._fields.setRowVisible(self.quality, True)
+        self.more.hide()  # connections and checksums are for plain files
 
     @classmethod
     def for_edit(cls, control: Controller, item: Download, parent=None):
@@ -272,7 +292,8 @@ class AddDialog(Dialog):
         if not self._name_edited:
             self.name.setText(info.file_name)
         self._use_category(info.category_id, info.save_dir)
-        size = tr("add.size", size=formatting.size(info.size))
+        guess = info.convert_audio or any(f.size_is_guess for f in info.formats)
+        size = tr("add.size_about" if guess else "add.size", size=formatting.size(info.size))
         if info.size is None:
             size = tr("add.size_unknown")
         resume = tr("add.can_resume") if info.resumable else tr("add.cannot_resume")

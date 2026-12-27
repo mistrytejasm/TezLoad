@@ -62,6 +62,7 @@
     "add.refuse": "ડાઉનલોડ ન કરો",
     "add.remember_login": "આ લૉગિન Windows Credential Manager માં યાદ રાખો",
     "add.size": "કદ: {size}",
+    "add.size_about": "કદ: લગભગ {size}",
     "add.size_unknown": "કદ ખબર નથી",
     "add.title": "ડાઉનલોડ ઉમેરો",
     "after.exit": "TezLoad બંધ કરો",

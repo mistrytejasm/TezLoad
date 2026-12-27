@@ -400,6 +400,58 @@ def test_browser_download_is_confirmed_first(app, server):
     assert (app.folder / "Compressed" / "mine.zip").read_bytes() == res.data
 
 
+def test_a_video_from_the_browser_is_confirmed_too(app, monkeypatch):
+    settings = app.call("snapshot").settings
+    settings.confirm_browser_downloads = True
+    app.call("save_settings", settings)
+    picture = MediaFormat("299", "video", "mp4", height=1080, fps=60, size=1000)
+    formats = (picture, MediaFormat("140", "audio", "m4a", size=200), MediaFormat("9", "audio", ""))
+
+    async def fake(url, context=None, longest=5000):
+        return MediaInfo(url, "A film", formats=formats)
+
+    monkeypatch.setattr(app.engine, "probe_media", fake)
+    key = app.ask("probe_media", url="http://127.0.0.1:9/v")["data"]["probeId"]
+    app.until(lambda: app.ask("media_formats", probeId=key, page=0)["data"]["state"] == "ready")
+    reply = app.ask("add_media", probeId=key, formatIds=["299", "140"])
+    assert reply["data"] == {"accepted": True, "asking": True}
+    event = app.until(lambda: app.of(ev.ConfirmDownload))[0]
+    assert (event.info.size, event.info.formats) == (1200, formats[:2])
+    app.call("start_queue", MAIN_QUEUE)
+    time.sleep(0.1)
+    item = app.item(event.download_id)
+    assert (item.status, item.file_name) == (Status.QUEUED, "A film")  # nothing starts early
+    started = []
+    monkeypatch.setattr(app.engine.manager, "_start", lambda item: started.append(item.id))
+    app.call("confirm", item, True, OnDuplicate.RENAME)
+    assert started == [item.id]
+    app.ask("add_media", probeId=key, formatIds=["299", "9"])
+    assert app.until(lambda: app.of(ev.ConfirmDownload)[1:])[0].info.size is None
+
+
+def test_a_slow_server_tells_the_size_later(app, monkeypatch):
+    settings = app.call("snapshot").settings
+    settings.confirm_browser_downloads = True
+    app.call("save_settings", settings)
+    monkeypatch.setattr("tezload.core.browser.CHECK_TIME", 0.05)
+    go = threading.Event()
+
+    async def slow(url, context=None):
+        import asyncio
+
+        await asyncio.to_thread(go.wait, 10)
+        return app.engine.describe(url, "server.zip", 100, False)
+
+    monkeypatch.setattr(app.engine, "check_link", slow)
+    app.ask("add_download", url="http://127.0.0.1:9/a.zip", fileName="a.zip")
+    asked = app.until(lambda: app.of(ev.ConfirmDownload))[0]
+    assert asked.checking and asked.info.size is None
+    go.set()
+    late = app.until(lambda: app.of(ev.LinkChecked))[0]
+    assert late.download_id == asked.download_id
+    assert (late.info.size, late.info.resumable, late.info.file_name) == (100, False, "a.zip")
+
+
 def test_browser_messages(app, server, monkeypatch):
     reply = app.ask("hello", extVersion="1.0", browser="Chrome")
     assert reply["ok"] and app.call("browser_state") == {"Chrome": "1.0"}
@@ -415,7 +467,7 @@ def test_browser_messages(app, server, monkeypatch):
     go = threading.Event()
     formats = tuple(MediaFormat(str(n), "video", "mp4", height=n) for n in range(250))
 
-    async def fake(url, context=None):
+    async def fake(url, context=None, longest=5000):
         import asyncio
 
         await asyncio.to_thread(go.wait)
