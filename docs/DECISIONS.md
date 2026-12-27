@@ -28,3 +28,17 @@ Checked on 2026-12-27.
 5. **Tools**: the user approved yt-dlp, Deno, ffmpeg (project folder) and Inno Setup (per user) on 2026-12-27.
 6. **Windows Sandbox** is not on this PC. The clean-install test needs a new Windows user account,
    otherwise it is `NOT TESTED`.
+7. **Setting the file size** uses the Windows API on a sparse file. Python's `truncate()` writes every
+   zero on Windows: a 3 GB file took about 16 seconds and would have frozen all downloads.
+8. **Our own cookie code** (`engine/net.py`): a cookie for exactly `example.com` is not sent to its
+   subdomains, and logins are sent only to the exact server they belong to.
+9. **Saved logins** belong to one origin, such as `https://example.com:443`.
+10. **FTP and proxies**: an FTP link is refused while a proxy is set, so it can never quietly go around it.
+11. **Site logins** use HTTP Basic only. Digest logins are not supported.
+12. **The database** was built in Phase 1 instead of Phase 2, because crash recovery needs it.
+13. **Files without ETag and Last-Modified** can only be compared by size when resuming. Use a checksum
+    when that matters.
+14. **SQLite uses `synchronous = FULL`**, so a power loss cannot bring back old positions for a new file.
+15. **Referrer**: other sites get only the origin (`https://site/`), as in browsers.
+16. **Unplugged drive**: resuming fails with a clear message and keeps the progress. If only the folder
+    was deleted, the download starts again.

@@ -15,7 +15,8 @@ Progress events are limited to about 4 per second per download.
 
 ## Layers (an arrow means "may import")
 `ui -> core -> engine, media, storage`. `engine`, `media` and `storage` may import only
-`core/models.py` and `core/events.py` from `core`. Nothing below `ui` imports Qt widgets.
+`core/models.py` and `core/events.py` from `core`. `ipc/protocol.py` holds only message
+and URL rules, so `core` may use it too. Nothing below `ui` imports Qt widgets.
 
 ## Status flow
 queued -> probing -> downloading -> (merging) -> completed.
@@ -33,3 +34,11 @@ A `206` whose own ETag differs from the saved one is also treated as changed.
 ## Trust
 URLs, file names, headers and extension messages are untrusted. `ipc/protocol.py` checks
 messages, `engine/files.py` cleans names, and cookies stay in memory and out of logs.
+
+## Engine files
+- `core/manager.py`: owns all downloads, runs commands, sends events.
+- `engine/transfer.py`: part file, safe saving, progress and finishing, shared by HTTP and FTP.
+- `engine/http_task.py`, `engine/ftp_task.py`: one download each.
+- `engine/segments.py`: which connection downloads which bytes.
+- `engine/net.py`: redirects, cookies, logins, proxy, error texts.
+- `core/instance.py`: a lock, so two engines never use the same data folder.

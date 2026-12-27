@@ -50,6 +50,7 @@ class ErrorCode(StrEnum):
     PROTECTED = "protected"
     TOOL = "tool"
     UNSUPPORTED = "unsupported"
+    INTERNAL = "internal"
 
 
 @dataclass(slots=True)
