@@ -1,0 +1,52 @@
+{
+  "note": [
+    "Pinned tools. fetch_tools.py refuses every file whose size or SHA-256 differs from this list.",
+    "ffmpeg: BtbN deletes daily builds after 14 days, but keeps the last build of each month for two years. The 'latest' link changes every day, so it is never used. Once autobuild-2026-12-31 exists, move url, size, sha256, folder and version to it: it stays available until the end of 2028.",
+    "The hashes are the ones that GitHub shows for each release file, and were checked again after downloading."
+  ],
+  "tools": [
+    {
+      "name": "yt-dlp",
+      "version": "2026.12.12",
+      "url": "https://github.com/yt-dlp/yt-dlp/releases/download/2026.12.12/yt-dlp.exe",
+      "size": 23676803,
+      "sha256": "4ecf269cf8d492df9a1e5c8b52658a2b531bb18cb7739045229707fa3d8c76b6"
+    },
+    {
+      "name": "deno",
+      "version": "2.9.10",
+      "url": "https://github.com/denoland/deno/releases/download/v2.9.10/deno-x86_64-pc-windows-msvc.zip",
+      "size": 44231544,
+      "sha256": "a450f28de01bcad49005eb4a1963883e871c19a0a1f642292882e5d079f3482d",
+      "members": [
+        "deno.exe"
+      ]
+    },
+    {
+      "name": "ffmpeg",
+      "version": "n9.1-63-g97bfcd7fe3-20261226",
+      "url": "https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-12-26-12-40/ffmpeg-n9.1-63-g97bfcd7fe3-win64-lgpl-shared-9.1.zip",
+      "size": 84704248,
+      "sha256": "c87b9288b5b292f679f3da9ee9a2db9a32fada9166c6f491326b463c5e375494",
+      "folder": "ffmpeg-n9.1-63-g97bfcd7fe3-win64-lgpl-shared-9.1/bin/",
+      "members": [
+        "ffmpeg.exe",
+        "ffprobe.exe",
+        "avcodec-63.dll",
+        "avdevice-63.dll",
+        "avfilter-12.dll",
+        "avformat-63.dll",
+        "avutil-61.dll",
+        "swresample-7.dll",
+        "swscale-10.dll"
+      ]
+    }
+  ],
+  "compiler": {
+    "name": "inno-setup",
+    "version": "6.7.4",
+    "url": "https://github.com/jrsoftware/issrc/releases/download/is-6_7_4/innosetup-6.7.4.exe",
+    "size": 10604576,
+    "sha256": "a549929319f9120716677c685535ca4671e4b937b5fdc87e2585f32d8eb30e8c"
+  }
+}
