@@ -76,6 +76,7 @@ def draw(scale: str) -> None:
         i18n.set_language(language)
         window.retranslate()
         window.table.select_id(1)
+        control.on_event(ev.NetworkSpeed(15.1 * 1024 * 1024))
         save(window, "main")
         window.table.select_id(6)
         save(window, "failed")

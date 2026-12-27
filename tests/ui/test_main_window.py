@@ -23,6 +23,7 @@ from tezload.core.models import (
     RequestContext,
     Status,
 )
+from tezload.ui import i18n
 from tezload.ui import main_window as main_module
 from tezload.ui.add_dialog import AddDialog
 from tezload.ui.model import Column
@@ -438,3 +439,22 @@ def test_twenty_active_downloads_never_freeze_the_window(qtbot, window, control)
     print(f"longest gap {max(gaps[1:]) * 1000:.0f} ms, {len(gaps)} beats")
     assert len(gaps) > 100
     assert max(gaps[1:]) < 0.15
+
+
+def test_file_speed_and_network_speed_side_by_side(window, control):
+    details = window.details
+    window.table.select_id(1)
+    assert window.network_text.text() == "" and details.values["network"].text() == "–"
+    control.on_event(ev.ProgressChanged(1, 5 * MB, 50 * MB, 2 * MB, 20, 8))
+    control.on_event(ev.NetworkSpeed(3 * MB))
+    control.model.flush()
+    assert window.speed_text.text().startswith("TezLoad speed: ")
+    assert window.network_text.text() == "Whole network: 3.0 MB/s (25 Mbit/s)"
+    names = {name: details.values[name].accessibleName() for name in ("speed", "network")}
+    assert names["speed"] == "File speed: 2.0 MB/s"
+    assert names["network"] == "Network speed: 3.0 MB/s (25 Mbit/s)"
+    window.table.select_id(5)  # another download shows the same network
+    assert details.values["network"].accessibleName() == names["network"]
+    i18n.set_language("hi")
+    window.retranslate()
+    assert window.network_text.text().startswith("पूरा नेटवर्क")

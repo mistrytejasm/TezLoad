@@ -142,6 +142,19 @@ If it is not connected, see [Common problems](#15-common-problems).
    *You should see* the size after a moment, and whether it can be paused.
 2. Press **Download now**, or **Add to queue** for later.
 
+**See the speed**
+
+| Where | What it shows |
+|---|---|
+| **File speed**, in the list and the details | How fast this file is downloading |
+| **TezLoad speed**, at the bottom | All downloads of TezLoad together |
+| **Network speed** in the details, **Whole network** at the bottom | What the whole PC downloads now, with the browser and all other programs |
+
+Internet providers sell their speed in Mbit/s, so the network speed is shown in both units:
+12.5 MB/s is about 105 Mbit/s. If the network speed is much higher than the file speed, another
+program is using your internet. This is not a speed test: it shows what is used now, not the
+highest speed that you could get. TezLoad only reads the counter of Windows and sends nothing.
+
 To let the browser download a file itself, hold **Alt** while you click. If TezLoad is closed, the
 browser always downloads the file itself.
 

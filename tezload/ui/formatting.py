@@ -24,6 +24,13 @@ def speed(rate: float | None) -> str:
     return f"{size(rate)}/s" if rate else UNKNOWN
 
 
+def network(rate: float) -> str:
+    """Also in Mbit/s, because internet providers sell their speed in that unit."""
+    megabits = rate * 8 / 1_000_000
+    shown = f"{megabits:.1f}" if megabits < 10 else f"{megabits:.0f}"
+    return f"{speed(rate) if rate >= 1 else '0 KB/s'} ({shown} Mbit/s)"
+
+
 def duration(seconds: float | None) -> str:
     if seconds is None:
         return UNKNOWN

@@ -151,6 +151,13 @@ class ToolProgress:
     total_bytes: int | None
 
 
+@dataclass(frozen=True, slots=True)
+class NetworkSpeed:
+    """Bytes per second that the whole PC receives now, all programs together."""
+
+    speed: float
+
+
 Event = (
     DownloadAdded
     | DownloadChanged
@@ -167,6 +174,7 @@ Event = (
     | GrabProgress
     | GrabFinished
     | ToolProgress
+    | NetworkSpeed
     | DownloadRemoved
     | StatusChanged
     | ProgressChanged

@@ -34,6 +34,7 @@ class Controller(QObject):
     queue_running = Signal()
     asked = Signal(object)  # an event that needs an answer or a message from a window
     status_changed = Signal(object, object)  # Row, old status
+    network_changed = Signal(float)  # bytes per second, the whole PC
     video_wanted = Signal(str)  # the user wants the video of this page
 
     def __init__(self, bridge: Bridge):
@@ -98,6 +99,8 @@ class Controller(QObject):
         if self.model.apply(event):
             return
         match event:
+            case ev.NetworkSpeed():
+                self.network_changed.emit(event.speed)
             case ev.QueueStateChanged():
                 change = self.running.add if event.running else self.running.discard
                 change(event.queue_id)

@@ -115,6 +115,7 @@ class MainWindow(QMainWindow):
         self.live = Bindings(self)
         self.dialogs: dict[str, Dialog] = {}  # one of each kind, so none opens twice
         self._waiting: deque[tuple[int | None, Callable[[], Dialog]]] = deque()
+        self._network: float | None = None
         self._question: tuple[int | None, Dialog] | None = None
         self._finish: FinishDialog | None = None
         self._offered = ""
@@ -240,6 +241,7 @@ class MainWindow(QMainWindow):
         self.setCentralWidget(middle)
 
         self.speed_text = label(wrap=False)
+        self.network_text = label(wrap=False)  # empty until Windows gave the first number
         self.count_text = label(wrap=False)
         self.browser_text = label(wrap=False)
         self.limit_button = button("", self.do_limit_all, "flat")
@@ -247,6 +249,7 @@ class MainWindow(QMainWindow):
         status = self.statusBar()
         status.setSizeGripEnabled(False)
         status.addWidget(self.speed_text)
+        status.addWidget(self.network_text)
         status.addWidget(self.count_text)
         status.addPermanentWidget(self.browser_text)
         status.addPermanentWidget(self.limit_button)
@@ -297,6 +300,7 @@ class MainWindow(QMainWindow):
         control.queue_running.connect(self._show_running)
         control.settings_changed.connect(lambda *_: self._show_status())
         control.asked.connect(self.on_event)
+        control.network_changed.connect(self._show_network)
         control.status_changed.connect(self._status_changed)
         control.video_wanted.connect(self.open_video)
         control.bridge.failed.connect(self.show_error)
@@ -305,6 +309,8 @@ class MainWindow(QMainWindow):
     def retranslate(self) -> None:
         self.live.refresh_texts()
         self.details.retranslate()
+        if self._network is not None:
+            self._show_network(self._network)
         self._show_lists()
         self.model.headerDataChanged.emit(Qt.Orientation.Horizontal, 0, len(Column) - 1)
         self.table.viewport().update()
@@ -341,6 +347,13 @@ class MainWindow(QMainWindow):
     def _show_running(self) -> None:
         self.sidebar.show_running(self.control.running)
         self._update_actions()
+
+    def _show_network(self, speed: float) -> None:
+        self._network = speed
+        text = tr("status_bar.network", speed=formatting.network(speed))
+        self.network_text.setText(text)
+        self.network_text.setToolTip(tr("status_bar.network_tip"))
+        self.details.show_network(speed)
 
     def _show_status(self) -> None:
         speed = self.model.total_speed()

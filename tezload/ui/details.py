@@ -103,7 +103,7 @@ class SpeedGraph(QWidget):
         )
 
 
-FACTS = ("status", "size", "speed", "left", "connections", "resume", "folder")
+FACTS = ("status", "size", "speed", "network", "left", "connections", "resume", "folder")
 
 
 class DetailsPanel(QFrame):
@@ -116,6 +116,7 @@ class DetailsPanel(QFrame):
         self.setObjectName("card")
         self.item_id: int | None = None
         self._row: Row | None = None
+        self._network: float | None = None
         self.title = label("", "heading", wrap=False)
         self.title.setMinimumWidth(60)
         self.empty = label("", "muted")
@@ -172,6 +173,11 @@ class DetailsPanel(QFrame):
             caption.setText(tr(f"details.{name}"))
         self.show_row(self._row)
 
+    def show_network(self, speed: float) -> None:
+        self._network = speed
+        if self._row:
+            self._set("network", formatting.network(speed))
+
     def show_row(self, row: Row | None) -> None:
         self._row = row
         self.item_id = row.item.id if row else None
@@ -188,6 +194,8 @@ class DetailsPanel(QFrame):
         self._set("status", tr("group.failed") if failed else status_text(row))
         self._set("size", total if finished else tr("details.size_of", done=done, total=total))
         self._set("speed", formatting.speed(row.speed))
+        known = self._network is not None
+        self._set("network", formatting.network(self._network) if known else formatting.UNKNOWN)
         self._set("left", formatting.duration(row.eta))
         self._set("connections", str(row.connections) if row.active else formatting.UNKNOWN)
         self._set("resume", self._resume_text(row))

@@ -36,6 +36,7 @@ from tezload.core.models import (
     Status,
     ToolStatus,
 )
+from tezload.core.network import NetworkMeter
 from tezload.core.queues import QueueRunner
 from tezload.core.scheduler import Scheduler, check_schedule
 from tezload.engine import files, ftp_task, http_task
@@ -111,6 +112,15 @@ class Engine:
         if self.settings.start_with_windows:  # lost after installing the app again
             self._background(self._renew_startup())
         self._clock = asyncio.create_task(self._watch_schedules())
+        self._background(self._watch_network())
+
+    async def _watch_network(self) -> None:
+        meter, last = NetworkMeter(), None
+        while (speed := meter.update()) is not None:
+            if speed != last:
+                last = speed
+                self.emit(ev.NetworkSpeed(speed))
+            await asyncio.sleep(1)
 
     async def _watch_schedules(self) -> None:
         while True:

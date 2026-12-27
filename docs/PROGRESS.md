@@ -23,6 +23,9 @@ To continue: read this file and `docs/DESIGN.md`, then do the "Next" step.
   (`tests/ui/test_window_review.py`).
 - `README.md`, `docs/USER_GUIDE.md`, `docs/MANUAL_TESTS.md` and `docs/TEST_REPORT.md`.
 
+- Network speed: the bottom bar and the details show what the whole PC downloads now, next to the
+  speed of the file (`tezload/core/network.py`).
+
 ## Next
 - The installer was run on the laptop: install, launch, download, pause, resume and video work.
   Uninstalling works with the test installer. The user keeps TezLoad installed and uses it.

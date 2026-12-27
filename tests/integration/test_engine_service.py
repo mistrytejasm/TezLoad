@@ -25,6 +25,7 @@ from tezload.core.models import (
     RequestContext,
     Status,
 )
+from tezload.core.network import NetworkMeter
 from tezload.core.scheduler import Scheduler
 from tezload.core.service import EngineService
 from tezload.engine import files
@@ -656,3 +657,21 @@ async def test_e8_real_defender_with_a_harmless_file(tmp_path):
 
 async def test_e8_missing_scanner(tmp_path):
     assert (await scan.scan(tmp_path, tmp_path / "none.exe"))[0] is None
+
+
+def test_the_network_speed_is_sent(app, monkeypatch):
+    """Two seconds with real time, but with a counter from the test."""
+    from tezload.core import engine
+
+    app.service.stop()
+    count = [0]
+
+    def read():
+        count[0] += 1_000_000
+        return {1: count[0]}
+
+    monkeypatch.setattr(engine, "NetworkMeter", lambda: NetworkMeter(read))
+    app.events.clear()
+    app.open()
+    app.until(lambda: any(e.speed > 0 for e in app.of(ev.NetworkSpeed)))
+    assert app.of(ev.NetworkSpeed)[-1].speed == pytest.approx(1_000_000, rel=0.2)
