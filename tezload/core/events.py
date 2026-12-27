@@ -2,7 +2,15 @@
 
 from dataclasses import dataclass, field
 
-from tezload.core.models import Download, ErrorCode, RequestContext, SegmentState, Status
+from tezload.core.models import (
+    AfterAction,
+    Download,
+    ErrorCode,
+    LinkInfo,
+    RequestContext,
+    SegmentState,
+    Status,
+)
 
 # ---- Events: engine -> UI ----
 
@@ -48,8 +56,117 @@ class ResumeUnavailable:
     download_id: int
 
 
+@dataclass(frozen=True, slots=True)
+class DownloadChanged:
+    """Name, folder, category, queue or order changed. `download` is a copy."""
+
+    download: Download
+
+
+@dataclass(frozen=True, slots=True)
+class ConfirmDownload:
+    """The browser sent this download. It waits until the UI calls confirm() or remove()."""
+
+    download_id: int
+    info: LinkInfo
+
+
+@dataclass(frozen=True, slots=True)
+class ChooseLinks:
+    """The browser sent many links. The UI shows the list; nothing is added yet."""
+
+    links: tuple[tuple[str, str], ...] = field(repr=False)  # (url, text)
+    context: RequestContext = field(default_factory=RequestContext, repr=False)
+
+
+@dataclass(frozen=True, slots=True)
+class QueueStateChanged:
+    queue_id: int
+    running: bool
+
+
+@dataclass(frozen=True, slots=True)
+class ListsChanged:
+    """Categories, queues or settings changed. Ask for a new snapshot."""
+
+
+@dataclass(frozen=True, slots=True)
+class FinishCountdown:
+    """seconds counts down from 60. 0 means it happens now, None means it was cancelled."""
+
+    action: AfterAction
+    seconds: int | None
+
+
+@dataclass(frozen=True, slots=True)
+class ExitRequested:
+    pass
+
+
+@dataclass(frozen=True, slots=True)
+class BrowserConnected:
+    browser: str
+    version: str
+
+
+@dataclass(frozen=True, slots=True)
+class ShowWindow:
+    """A second copy of the app was started."""
+
+
+@dataclass(frozen=True, slots=True)
+class ScanFinished:
+    download_id: int
+    clean: bool | None  # None: the scan could not run
+    text: str
+
+
+@dataclass(frozen=True, slots=True)
+class GrabFound:
+    job_id: int
+    url: str = field(repr=False)
+    file_name: str
+    size: int | None
+
+
+@dataclass(frozen=True, slots=True)
+class GrabProgress:
+    job_id: int
+    pages_done: int
+    pages_waiting: int
+    found: int
+
+
+@dataclass(frozen=True, slots=True)
+class GrabFinished:
+    job_id: int
+    stopped: bool = False
+    error_text: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class ToolProgress:
+    name: str
+    done_bytes: int
+    total_bytes: int | None
+
+
 Event = (
     DownloadAdded
+    | DownloadChanged
+    | ConfirmDownload
+    | ChooseLinks
+    | QueueStateChanged
+    | ListsChanged
+    | FinishCountdown
+    | ExitRequested
+    | BrowserConnected
+    | ShowWindow
+    | ScanFinished
+    | GrabFound
+    | GrabProgress
+    | GrabFinished
+    | ToolProgress
     | DownloadRemoved
     | StatusChanged
     | ProgressChanged

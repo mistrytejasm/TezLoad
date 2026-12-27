@@ -15,10 +15,10 @@ Failure: `{"v":1, "id":"<same>", "ok":false, "error":{"code":"...", "message":".
 | `hello` | `extVersion`, `browser` | `appVersion`, `protocol` |
 | `add_download` | `url`, `referrer?`, `fileName?`, `mime?`, `size?`, `userAgent?`, `cookies?` | `accepted` |
 | `add_links` | `links`: up to 5000 of `{url, text?}`, `referrer?`, `userAgent?` | `count` |
-| `probe_media` | `url`, `title?`, `referrer?`, `userAgent?` | `probeId` |
+| `probe_media` | `url`, `title?`, `referrer?`, `userAgent?`, `cookies?` (only after the user allowed it) | `probeId` |
 | `media_formats` | `probeId`, `page` (from 0) | `state` (`working`, `ready`, `failed`), `title`, `formats`, `page`, `pages` |
-| `add_media` | `probeId`, `formatIds` (1 to 2), `audioOnly?` | `accepted` |
-| `get_settings` | none | `captureEnabled`, `minSize`, `extensions`, `blockedSites` |
+| `add_media` | `probeId`, `formatIds` (1 to 2), `audioOnly?`, `convertAudio?` (`mp3`, `m4a`, `flac`, `wav`) | `accepted` |
+| `get_settings` | none | `captureEnabled` |
 | `status` | none | `active`, `queued`, `speed` |
 
 `accepted: true` means the app now owns the download, so the browser copy may be cancelled.
@@ -37,3 +37,13 @@ Cancelling that dialog drops the download, exactly like cancelling it in a brows
 - URLs must be `http`, `https`, `ftp` or `ftps`, have a host, and be at most 32,768 characters.
 - Error messages never contain cookies or full URLs.
 - If no reply arrives in 5 seconds, the extension resumes the browser's own download.
+
+## Details
+- `media_formats.formats` items: `{id, group: "both"|"video"|"audio", ext, height, width, fps,
+  videoCodec, audioCodec, hdr, bitrate, size, sizeIsGuess, language, note}`; missing values are `null`.
+  When `state` is `failed`, the reply also has `code` and `message`. Ask again about every second while
+  the state is `working`.
+- `captureEnabled` is the main switch in the app. Site, type and size rules live only in the
+  extension's own options.
+- The app also accepts `{"type":"show"}` on the pipe from a second copy of itself. The native host
+  must refuse to pass on any type that is not in the table above.

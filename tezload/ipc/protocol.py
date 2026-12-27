@@ -64,6 +64,10 @@ def _add_download(msg: dict) -> None:
     # Browsers send -1 when they do not know the size.
     if msg.get("size") is not None and not _is_int(msg["size"]):
         raise _bad("'size' must be a whole number.")
+    _cookies(msg)
+
+
+def _cookies(msg: dict) -> None:
     cookies = msg.get("cookies")
     if cookies is None:
         return
@@ -91,6 +95,7 @@ def _add_links(msg: dict) -> None:
 def _probe_media(msg: dict) -> None:
     check_url(msg.get("url"))
     _text(msg, "title", "referrer", "userAgent")
+    _cookies(msg)
 
 
 def _media_formats(msg: dict) -> None:
@@ -110,6 +115,8 @@ def _add_media(msg: dict) -> None:
         raise _bad("'formatIds' must have 1 or 2 items.")
     if not isinstance(msg.get("audioOnly", False), bool):
         raise _bad("'audioOnly' must be true or false.")
+    if msg.get("convertAudio") not in (None, "mp3", "m4a", "flac", "wav"):
+        raise _bad("'convertAudio' is not a known format.")
 
 
 def _nothing(msg: dict) -> None:
