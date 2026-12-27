@@ -2,7 +2,7 @@
 
 import logging
 from dataclasses import replace
-from pathlib import PureWindowsPath
+from pathlib import PurePath
 
 from PySide6.QtCore import QObject, Signal
 from PySide6.QtGui import QGuiApplication
@@ -127,7 +127,7 @@ class Controller(QObject):
 
     def folder_for(self, category: Category | None) -> str:
         """Only joins texts. The engine creates the folder when it is needed."""
-        base = PureWindowsPath(self.settings.download_dir)
+        base = PurePath(self.settings.download_dir)
         return str(base / category.folder) if category else str(base)
 
     def known_extensions(self) -> set[str]:
@@ -204,7 +204,7 @@ class Controller(QObject):
 
 
 def full_path(item: Download) -> str:
-    return str(PureWindowsPath(item.save_dir) / item.file_name)
+    return str(PurePath(item.save_dir) / item.file_name)
 
 
 def can_pause(status: Status) -> bool:

@@ -42,6 +42,38 @@
       ]
     }
   ],
+  "linux_tools": [
+    {
+      "name": "yt-dlp",
+      "version": "2026.12.12",
+      "url": "https://github.com/yt-dlp/yt-dlp/releases/download/2026.12.12/yt-dlp_linux",
+      "size": 41443808,
+      "sha256": "57fb976d662123be366065e364f0f4a8924007c2988c7b1ca3b309201333cc7a",
+      "save_as": "yt-dlp"
+    },
+    {
+      "name": "deno",
+      "version": "2.9.10",
+      "url": "https://github.com/denoland/deno/releases/download/v2.9.10/deno-x86_64-unknown-linux-gnu.zip",
+      "size": 43006120,
+      "sha256": "8ce63c0f2940d01c56d01c24669876398f2308ace98791f0648e882e09cb2b63",
+      "members": [
+        "deno"
+      ]
+    },
+    {
+      "name": "ffmpeg",
+      "version": "n9.1-63-g97bfcd7fe3-20261226",
+      "url": "https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-12-26-12-40/ffmpeg-n9.1-63-g97bfcd7fe3-linux64-lgpl-9.1.tar.xz",
+      "size": 59087292,
+      "sha256": "0bb6a43dc6fabfda050159d5eb5214000fe06a8dbb645624225efd46e47dd3a4",
+      "folder": "ffmpeg-n9.1-63-g97bfcd7fe3-linux64-lgpl-9.1/bin/",
+      "members": [
+        "ffmpeg",
+        "ffprobe"
+      ]
+    }
+  ],
   "compiler": {
     "name": "inno-setup",
     "version": "6.7.4",

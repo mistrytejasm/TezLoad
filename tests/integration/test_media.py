@@ -30,7 +30,7 @@ from tezload.media.probe import common_args
 from tezload.media.tools import find_tools
 
 pytestmark = pytest.mark.skipif(
-    not (TOOLS / "yt-dlp.exe").exists(), reason="the media tools are not in tools/bin"
+    not (TOOLS / config.program("yt-dlp")).exists(), reason="the media tools are not in tools/bin"
 )
 
 
@@ -50,7 +50,9 @@ def site(server, samples):
 
 def ffprobe(path: Path) -> dict:
     args = ["-v", "error", "-show_streams", "-show_format", "-of", "json", str(path)]
-    done = subprocess.run([str(TOOLS / "ffprobe.exe"), *args], capture_output=True, timeout=30)
+    done = subprocess.run(
+        [str(TOOLS / config.program("ffprobe")), *args], capture_output=True, timeout=30
+    )
     assert done.returncode == 0, done.stderr
     return json.loads(done.stdout)
 
@@ -70,6 +72,9 @@ def left_behind() -> list[Path]:
 
 def running_tools(marker: str) -> str:
     """Command lines of tools that still work in this test's folder."""
+    if not config.WINDOWS:
+        out = subprocess.run(["ps", "-eo", "args"], capture_output=True, text=True).stdout
+        return "\n".join(line for line in out.splitlines() if marker in line)
     script = (
         "Get-CimInstance Win32_Process -Filter \"Name='yt-dlp.exe' or Name='ffmpeg.exe' or "
         "Name='deno.exe'\" | ForEach-Object CommandLine"
@@ -98,7 +103,8 @@ def finished(rig, item) -> Path:
     assert item.total_bytes == item.done_bytes == path.stat().st_size > 0
     assert item.temp_path is None
     assert not list(rig.folder.glob("*.tezpart"))
-    assert "ZoneId=3" in Path(f"{path}:Zone.Identifier").read_text()
+    if config.WINDOWS:
+        assert "ZoneId=3" in Path(f"{path}:Zone.Identifier").read_text()
     assert left_behind() == []
     return path
 
@@ -471,7 +477,7 @@ async def test_private_folder_in_use_is_not_a_leftover():
 
 async def test_a_lot_of_output_does_not_block():
     """More than a pipe can hold, on both pipes together."""
-    ffmpeg = str(TOOLS / "ffmpeg.exe")
+    ffmpeg = str(TOOLS / config.program("ffmpeg"))
     args = [ffmpeg, "-v", "trace", "-f", "lavfi", "-i", "testsrc=d=1:s=320x240"]
     done = await process.capture([*args, "-f", "rawvideo", "-"], limit=50_000_000, timeout=40)
     assert (done.code, len(done.out)) == (0, 25 * 320 * 240 * 3)
@@ -492,10 +498,19 @@ async def test_tools_end_when_the_app_crashes(tmp_path):
         "asyncio.run(main())\n"
     )
     endless = ["-re", "-f", "lavfi", "-i", "testsrc", "-metadata", f"title={marker}"]
-    command = [sys.executable, "-c", code, str(TOOLS / "ffmpeg.exe"), *endless, "-f", "null", "-"]
+    command = [
+        sys.executable,
+        "-c",
+        code,
+        str(TOOLS / config.program("ffmpeg")),
+        *endless,
+        "-f",
+        "null",
+        "-",
+    ]
     app = subprocess.Popen(command, stdout=subprocess.PIPE, cwd=TOOLS.parents[1])
     try:
-        assert await asyncio.to_thread(app.stdout.readline) == b"ready\r\n"
+        assert (await asyncio.to_thread(app.stdout.readline)).strip() == b"ready"
         assert marker in await asyncio.to_thread(running_tools, marker)
     finally:
         app.kill()  # no clean-up code can run

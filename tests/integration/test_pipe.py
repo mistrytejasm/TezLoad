@@ -1,7 +1,10 @@
 """The real pipe server and the real host program, with a fake engine behind them."""
 
+import contextlib
 import json
+import os
 import runpy
+import socket
 import struct
 import subprocess
 import sys
@@ -13,11 +16,41 @@ from pathlib import Path
 import pytest
 
 from tezload import config
-from tezload.ipc import framing, pipe_client, winsec
+from tezload.ipc import framing, pipe_client
 from tezload.ipc.pipe_server import PipeServer, ask_to_show, pipe_name
 from tezload.ipc.protocol import MAX_IN, MAX_OUT, success
 
 HOST = Path(__file__).resolve().parents[2] / "native_host" / "host.py"
+
+
+security = pipe_client.security
+
+
+@contextlib.contextmanager
+def foreign_pipe():
+    """Somebody else already serves the name."""
+    if config.WINDOWS:
+        with security.reserve_pipe(pipe_name()):
+            yield
+        return
+    path = security.address(pipe_name())
+    with socket.socket(socket.AF_UNIX) as other:
+        other.bind(path)
+        other.listen()
+        yield
+    os.unlink(path)
+
+
+@contextlib.contextmanager
+def raw_pipe():
+    if config.WINDOWS:
+        with open(rf"\\.\pipe\{pipe_name()}", "r+b", buffering=0) as pipe:
+            yield pipe
+        return
+    with socket.socket(socket.AF_UNIX) as connection:
+        connection.connect(security.address(pipe_name()))
+        with connection.makefile("rwb", buffering=0) as pipe:
+            yield pipe
 
 
 def request(kind="status", request_id="r1", **fields):
@@ -113,7 +146,7 @@ def test_a_taken_name_is_refused(qtbot, app, engine):
 
 
 def test_a_name_taken_by_a_foreign_pipe_is_refused(qtbot, engine):
-    with winsec.reserve_pipe(pipe_name()):
+    with foreign_pipe():
         assert PipeServer(engine.handle).start() is False
     server = PipeServer(engine.handle)
     assert server.start()
@@ -192,7 +225,7 @@ def test_a_large_request_passes_and_a_large_reply_is_replaced(app, away, engine)
 
 def raw_talk(chunks, wait=0.0, read=True):
     """Sends raw bytes in pieces, then returns the first reply (or None)."""
-    with open(rf"\\.\pipe\{pipe_name()}", "r+b", buffering=0) as pipe:
+    with raw_pipe() as pipe:
         for chunk in chunks:
             pipe.write(chunk)
             time.sleep(wait)
@@ -223,7 +256,7 @@ def test_a_silent_client_is_dropped_and_blocks_nobody(app, away, qtbot, monkeypa
     ended = threading.Event()
 
     def silent():
-        with open(rf"\\.\pipe\{pipe_name()}", "r+b", buffering=0) as pipe:
+        with raw_pipe() as pipe:
             pipe.write(b"\x10\0")
             try:
                 pipe.read(1)
@@ -241,7 +274,7 @@ def test_a_client_that_never_reads_is_dropped(app, away, engine, qtbot):
     stop = threading.Event()
 
     def greedy():
-        with open(rf"\\.\pipe\{pipe_name()}", "r+b", buffering=0) as pipe:
+        with raw_pipe() as pipe:
             try:
                 for i in range(200):
                     pipe.write(frame(request(request_id=str(i))))
@@ -294,7 +327,7 @@ def test_ask_to_show_is_quick_without_an_app():
 
 
 def test_a_server_of_another_user_is_not_trusted(app, away, engine, monkeypatch):
-    monkeypatch.setattr(winsec, "process_sid", lambda pid: "S-1-5-21-1-2-3-1001")
+    monkeypatch.setattr(security, "process_sid", lambda pid: "S-1-5-21-1-2-3-1001")
     with pytest.raises(pipe_client.PipeError) as err:
         away(exchange, request())
     assert err.value.code == "app_not_running"

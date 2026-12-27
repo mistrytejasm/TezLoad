@@ -13,6 +13,7 @@ import time
 import unicodedata
 from pathlib import Path
 
+from tezload import config
 from tezload.branding import PART_SUFFIX
 from tezload.core.models import ErrorCode
 from tezload.engine.errors import DownloadError
@@ -25,7 +26,11 @@ _FULL = {errno.ENOSPC, errno.EDQUOT} if hasattr(errno, "EDQUOT") else {errno.ENO
 
 
 def _units(text: str) -> int:
-    return len(text.encode("utf-16-le")) // 2  # Windows counts UTF-16 units
+    """Windows counts UTF-16 units. Linux counts bytes, and Hindi letters need three each."""
+    return len(text.encode("utf-16-le")) // 2 if config.WINDOWS else len(os.fsencode(text))
+
+
+LONGEST = 180 if config.WINDOWS else 230  # leaves room for " (9999)" and ".tezpart"
 
 
 def split_name(name: str) -> tuple[str, str]:
@@ -35,8 +40,10 @@ def split_name(name: str) -> tuple[str, str]:
     return stem, ext
 
 
-def clean_name(name: str, longest: int = 180) -> str:
-    """Turn any text from a server or web page into one harmless Windows file name."""
+def clean_name(name: str, longest: int = LONGEST) -> str:
+    """Turn any text from a server or web page into one harmless file name.
+
+    The Windows rules are used everywhere, because files are often copied to a Windows disk."""
     name = name.encode("utf-8", "ignore").decode("utf-8")
     name = unicodedata.normalize("NFC", name)
     name = name.replace("\\", "/").rstrip("/").rsplit("/", 1)[-1]
@@ -58,8 +65,11 @@ def clean_name(name: str, longest: int = 180) -> str:
 
 def _choices(folder: Path, name: str):
     """name.ext, then name (1).ext, name (2).ext and so on, all inside the folder."""
-    room = 259 - _units(str(folder)) - 1 - len(PART) - len(" (9999)")
-    name = clean_name(name, max(20, min(180, room)))
+    if config.WINDOWS:
+        room = min(LONGEST, 259 - _units(str(folder)) - 1 - len(PART) - len(" (9999)"))
+    else:
+        room = LONGEST  # each name may have 255 bytes, wherever its folder is
+    name = clean_name(name, max(20, room))
     stem, ext = split_name(name)
     yield name
     for number in range(1, 10_000):
@@ -67,7 +77,8 @@ def _choices(folder: Path, name: str):
 
 
 def drive_ready(folder: Path) -> bool:
-    """False when the drive or network share is not connected."""
+    """False when the drive or network share is not connected. (Linux: a missing disk only shows as
+    a missing folder.)"""
     return Path(folder.anchor).exists()
 
 
@@ -146,8 +157,7 @@ def move_to_final(part: Path, folder: Path, name: str, overwrite: bool = False) 
             if target.exists() and not overwrite:
                 break
             try:
-                # On Windows, rename fails if the target exists, and replace does not.
-                (os.replace if overwrite else os.rename)(part, target)
+                (os.replace if overwrite else _rename_new)(part, target)
                 return target
             except FileExistsError:
                 break
@@ -158,6 +168,20 @@ def move_to_final(part: Path, folder: Path, name: str, overwrite: bool = False) 
             except OSError as err:
                 raise disk_error(err) from err
     raise DownloadError(ErrorCode.DISK_ERROR, "Could not find a free file name")
+
+
+def _rename_new(old: Path, new: Path) -> None:
+    """Rename, but fail when the new name exists. Windows does that by itself. Linux would silently
+    replace the other file, so there the name is first taken with an empty file."""
+    if config.WINDOWS:
+        os.rename(old, new)
+        return
+    os.close(os.open(new, os.O_CREAT | os.O_EXCL | os.O_WRONLY))
+    try:
+        os.replace(old, new)
+    except BaseException:
+        os.unlink(new)
+        raise
 
 
 def mark_from_internet(path: Path) -> None:

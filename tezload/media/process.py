@@ -1,7 +1,11 @@
 """Runs yt-dlp, Deno and ffmpeg: no window, no shell, and nothing left behind.
 
-Every program is put into a Windows job before its first instruction runs. Ending the job ends the
+Windows: every program is put into a job before its first instruction runs. Ending the job ends the
 whole process tree, and Windows also does that by itself when TezLoad crashes.
+
+Linux: every program gets its own process group, together with a small guard. The guard waits for
+the end of a pipe that only TezLoad holds. When TezLoad crashes, the pipe ends, and the guard ends
+the group.
 """
 
 import asyncio
@@ -10,6 +14,7 @@ import ctypes
 import os
 import secrets
 import shutil
+import signal
 import subprocess
 import time
 from collections.abc import AsyncIterator, Callable
@@ -108,25 +113,75 @@ class _Job:
             self.handle = None
 
 
+# "$@" is the program with its arguments. They are passed on as they are, never read as commands.
+_GUARD = '(read -r _; kill -KILL "-$$") <"/dev/fd/$0" >/dev/null 2>&1 & exec "$@"'
+
+
+class _Group:
+    """The same for Linux: a process group with a guard."""
+
+    def __init__(self):
+        self.end, self.hold = os.pipe()  # programs do not inherit `hold`
+        self.leader: int | None = None
+
+    def command(self, args: list[str]) -> list[str]:
+        if not os.access(args[0], os.X_OK):
+            raise OSError("The program cannot be started")
+        return ["/bin/sh", "-c", _GUARD, str(self.end), *args]
+
+    def start(self, leader: int) -> None:
+        self.leader = leader
+
+    def active(self) -> int:
+        if self.leader is None:
+            return 0
+        try:
+            os.killpg(self.leader, 0)
+        except OSError:
+            return 0
+        return 1
+
+    def kill(self) -> None:
+        if self.leader is not None:
+            with contextlib.suppress(OSError):
+                os.killpg(self.leader, signal.SIGKILL)
+
+    def close(self) -> None:
+        for end in (self.end, self.hold):
+            os.close(end)
+
+
+async def _start(job, args: list[str], **options) -> asyncio.subprocess.Process:
+    if config.WINDOWS:
+        flags = subprocess.CREATE_NO_WINDOW | _CREATE_SUSPENDED
+        return await asyncio.create_subprocess_exec(*args, creationflags=flags, **options)
+    process = await asyncio.create_subprocess_exec(
+        *job.command(args), start_new_session=True, pass_fds=[job.end], **options
+    )
+    job.start(process.pid)
+    return process
+
+
 @asynccontextmanager
 async def running(
     args: list[str], cwd: Path | None = None, env: dict[str, str] | None = None
 ) -> AsyncIterator[asyncio.subprocess.Process]:
     """Start a program. When the block ends, for any reason, its whole tree is gone."""
-    job = _Job()
+    job = _Job() if config.WINDOWS else _Group()
     process = None
     try:
         try:
-            process = await asyncio.create_subprocess_exec(
-                *args,
+            process = await _start(
+                job,
+                args,
                 stdin=subprocess.DEVNULL,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,
                 cwd=cwd,
                 env=env if env is not None else tool_env(),
-                creationflags=subprocess.CREATE_NO_WINDOW | _CREATE_SUSPENDED,
             )
-            job.start(int(process._transport.get_extra_info("subprocess")._handle))
+            if config.WINDOWS:
+                job.start(int(process._transport.get_extra_info("subprocess")._handle))
         except OSError as err:
             if process:
                 process.kill()
@@ -141,7 +196,7 @@ async def running(
             job.close()
 
 
-async def _wait_for_end(process: asyncio.subprocess.Process, job: _Job) -> None:
+async def _wait_for_end(process: asyncio.subprocess.Process, job: "_Job | _Group") -> None:
     async def drain(stream: asyncio.StreamReader) -> None:
         while await stream.read(65536):
             pass
@@ -225,7 +280,7 @@ def tool_env(temp: Path | None = None, proxy: str | None = None) -> dict[str, st
     a command line, and the proxy address may hold a password."""
     env = {
         name: value
-        for name, value in os.environ.items()
+        for name, value in config.outside_env().items()
         if not name.upper().startswith(("_PYI", "_MEI", "PYTHON", "YTDLP"))
     }
     env["YTDLP_NO_PLUGINS"] = "1"
@@ -233,7 +288,7 @@ def tool_env(temp: Path | None = None, proxy: str | None = None) -> dict[str, st
     env["NoDefaultCurrentDirectoryInExePath"] = "1"
     if temp:
         env["DENO_DIR"] = str(temp / "deno")  # its cache is deleted together with the folder
-        env["TEMP"] = env["TMP"] = str(temp)
+        env["TEMP"] = env["TMP"] = env["TMPDIR"] = str(temp)
     if proxy:
         env = {name: value for name, value in env.items() if not name.upper().endswith("_PROXY")}
         env["HTTP_PROXY"] = env["HTTPS_PROXY"] = env["ALL_PROXY"] = proxy

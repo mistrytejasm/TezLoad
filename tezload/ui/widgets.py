@@ -1,6 +1,7 @@
 """Small building blocks used by the main window and all dialogs."""
 
 import html
+import os
 from collections.abc import Callable, Iterable
 
 from PySide6.QtCore import QObject, QSize, Qt, Signal
@@ -197,7 +198,7 @@ class FolderEdit(QWidget):
 
     def _pick(self) -> None:
         if found := pick_folder(self, self.path()):
-            self.set_path(found.replace("/", "\\"))
+            self.set_path(os.path.normpath(found))
             self.edited.emit()
 
 

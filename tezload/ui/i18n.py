@@ -5,6 +5,8 @@ import json
 import re
 from pathlib import Path
 
+from tezload import config
+
 LANGUAGES = {"en": "English", "hi": "हिन्दी", "gu": "ગુજરાતી"}
 FOLDER = Path(__file__).resolve().parent / "translations"
 
@@ -30,6 +32,8 @@ def set_language(code: str) -> None:
 
 def tr(key: str, **values) -> str:
     tables = _tables()
+    if not config.WINDOWS and f"{key}_linux" in tables["en"]["strings"]:
+        key += "_linux"
     text = tables[_language]["strings"].get(key) or tables["en"]["strings"].get(key, key)
     return text.format(**values) if values else text
 

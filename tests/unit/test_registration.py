@@ -2,14 +2,15 @@ import contextlib
 import json
 import subprocess
 import uuid
-import winreg
 from pathlib import Path
 
 import pytest
 
-from tezload import config
-from tezload.branding import EXTENSION_ID, HOST_NAME
-from tezload.ipc import registration
+winreg = pytest.importorskip("winreg", reason="the registry is only in Windows")
+
+from tezload import config  # noqa: E402
+from tezload.branding import EXTENSION_ID, HOST_NAME  # noqa: E402
+from tezload.ipc import registration  # noqa: E402
 
 PATHS = {
     "Chrome": r"Google\Chrome",

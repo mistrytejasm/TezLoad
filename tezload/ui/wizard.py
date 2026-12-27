@@ -1,6 +1,5 @@
 """The first start: language and look, download folder, browser extension."""
 
-import re
 from dataclasses import replace
 
 from PySide6.QtCore import Qt
@@ -12,6 +11,7 @@ from tezload.ui.bridge import readable
 from tezload.ui.browser_setup import BrowserSetup
 from tezload.ui.controller import Controller
 from tezload.ui.i18n import set_language, tr
+from tezload.ui.patterns import is_full_folder
 from tezload.ui.settings_dialog import language_box, theme_box
 from tezload.ui.widgets import Dialog, FolderEdit, add_field, button, form, label
 
@@ -129,7 +129,7 @@ class Wizard(Dialog):
         self._show_buttons()
 
     def _folder_fits(self) -> bool:
-        if re.match(r"^(?:[A-Za-z]:[\\/]|\\\\)", self.new.download_dir):
+        if is_full_folder(self.new.download_dir):
             return True
         self.show_error(tr("add.bad_folder"))
         return False

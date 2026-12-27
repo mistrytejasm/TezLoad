@@ -39,7 +39,7 @@ def test_any_name_is_safe_and_stable(raw):
     name = files.clean_name(raw)
     assert name and name == files.clean_name(name)
     assert not set(name) & set('/\\<>:"|?*\0') and name[-1] not in ". "
-    assert len(name.encode("utf-16-le")) // 2 <= 180
+    assert files._units(name) <= files.LONGEST
 
 
 def test_long_name_keeps_its_extension(tmp_path):

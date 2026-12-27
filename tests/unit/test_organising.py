@@ -1,11 +1,12 @@
 import asyncio
 import datetime as dt
+import os
 import time
 import uuid
-import winreg
 
 import pytest
 
+from tezload import config
 from tezload.core import startup
 from tezload.core.categories import DEFAULTS, clean_extensions, find_category, folder_of
 from tezload.core.limiter import TokenBucket
@@ -36,7 +37,7 @@ def test_b1_categories(name, mime, category):
 
 
 def test_b1_folders_and_extensions():
-    assert folder_of(DEFAULTS[0], "D:\\x") == "D:\\x\\Compressed"
+    assert folder_of(DEFAULTS[0], "D:\\x") == os.path.join("D:\\x", "Compressed")
     assert folder_of(None, "D:\\x") == "D:\\x"
     assert clean_extensions([" .ZIP", "*.rar", "zip", ""]) == ["zip", "rar"]
 
@@ -98,7 +99,10 @@ def test_b3_wrong_schedules(bad):
         check_schedule(bad)
 
 
+@pytest.mark.skipif(not config.WINDOWS, reason="the registry is only in Windows")
 def test_e3_start_with_windows_uses_one_value():
+    import winreg
+
     key = rf"Software\TezLoadTest\{uuid.uuid4()}"
     try:
         startup.set_start_with_windows(True, key)

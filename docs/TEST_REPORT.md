@@ -21,6 +21,18 @@
 | Uninstall while TezLoad runs, or with the answer "Yes" | NOT TESTED | The test was silent and the app was closed |
 | New Windows user account | NOT TESTED | Needs a second account |
 
+## Ubuntu (2026-12-27, in Docker)
+
+| Step | Result | Evidence |
+|---|---|---|
+| Python tests | PASS | All groups on Ubuntu 22.04. Tests for Windows parts are skipped. Four timing tests of speed limits and splitting were run alone: next to other tests the PC was too busy for them |
+| Extension tests | PASS | 84 tests with Node |
+| Install, first window, remove | PASS | Clean Ubuntu 22.04 and 24.04 with a virtual screen. No library is missing. Settings stay after removal |
+| Browser click to finished file | PASS | 7 tests with Chromium and the installed `.deb` on 22.04 |
+| Update and remove while TezLoad runs | PASS | The app closes by itself, and the database is closed properly |
+| A real Ubuntu desktop (tray, notifications, Wayland, keyring, sleep, shutdown) | NOT TESTED | No Ubuntu PC here |
+| Real Chrome and Brave on Ubuntu | NOT TESTED | Only Chromium was used |
+
 ## Features
 
 What a person must check is in [MANUAL_TESTS.md](MANUAL_TESTS.md).

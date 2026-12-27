@@ -18,9 +18,9 @@ from tezload.engine.errors import DownloadError
 from tezload.media.process import capture
 
 PROGRAMS = {
-    "yt-dlp": ("yt-dlp.exe",),
-    "deno": ("deno.exe",),
-    "ffmpeg": ("ffmpeg.exe", "ffprobe.exe"),
+    "yt-dlp": (config.program("yt-dlp"),),
+    "deno": (config.program("deno"),),
+    "ffmpeg": (config.program("ffmpeg"), config.program("ffprobe")),
 }
 
 
@@ -41,12 +41,8 @@ def find_tools() -> Tools:
                 ErrorCode.TOOL, f"The video tool {name} is missing. Install it under Tools."
             )
         folders[name] = folder
-    video = folders["ffmpeg"]
     return Tools(
-        folders["yt-dlp"] / "yt-dlp.exe",
-        folders["deno"] / "deno.exe",
-        video / "ffmpeg.exe",
-        video / "ffprobe.exe",
+        *(folders[name] / program for name, programs in PROGRAMS.items() for program in programs)
     )
 
 

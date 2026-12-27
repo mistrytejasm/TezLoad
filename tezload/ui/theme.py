@@ -3,9 +3,10 @@
 from dataclasses import dataclass
 
 from PySide6.QtCore import QObject, Qt, Signal
-from PySide6.QtGui import QColor, QFont, QGuiApplication, QPalette
+from PySide6.QtGui import QColor, QFont, QFontDatabase, QGuiApplication, QPalette
 from PySide6.QtWidgets import QApplication
 
+from tezload import config
 from tezload.ui.art import ICONS
 
 
@@ -118,6 +119,9 @@ def setup(app: QApplication) -> None:
     font = QFont("Segoe UI", 10)
     # Hindi and Gujarati letters come from this Windows font.
     font.setFamilies(["Segoe UI", "Nirmala UI"])
+    if not config.WINDOWS:  # the font of the desktop; Linux finds the other letters by itself
+        font = QFontDatabase.systemFont(QFontDatabase.SystemFont.GeneralFont)
+        font.setPointSizeF(10)
     app.setFont(font)
     app.styleHints().colorSchemeChanged.connect(_system_changed)
 

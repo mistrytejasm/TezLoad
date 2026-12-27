@@ -34,7 +34,7 @@ body:
   - type: input
     id: system
     attributes:
-      label: Windows and browser
-      placeholder: Windows 11, Chrome 150
+      label: System and browser
+      placeholder: Windows 11 or Ubuntu 24.04, Chrome 150
     validations:
       required: true

@@ -8,8 +8,9 @@ from functools import partial
 from PySide6.QtCore import QObject, Qt, QTimer, Signal
 from PySide6.QtNetwork import QLocalServer, QLocalSocket
 
-from tezload.ipc import framing, winsec
-from tezload.ipc.pipe_client import ask_to_show, pipe_name
+from tezload import config
+from tezload.ipc import framing
+from tezload.ipc.pipe_client import ask_to_show, pipe_name, security
 from tezload.ipc.protocol import MAX_OUT, ProtocolError, failure, success, validate_request
 
 __all__ = ["PipeServer", "ask_to_show", "pipe_name"]
@@ -54,8 +55,8 @@ class PipeServer(QObject):
         name = pipe_name()
         try:
             # Held until Qt listens too, so nobody can take the name in between.
-            with winsec.reserve_pipe(name):
-                return self._server.listen(name)
+            with security.reserve_pipe(name):
+                return self._server.listen(name if config.WINDOWS else security.address(name))
         except OSError:
             return False
 

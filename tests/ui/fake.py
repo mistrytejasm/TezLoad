@@ -2,8 +2,10 @@
 real app, so the tests also cover the way back to the UI thread."""
 
 import copy
+import os
 from concurrent.futures import Future, ThreadPoolExecutor
 
+from tezload import config
 from tezload.core.api import Snapshot
 from tezload.core.models import (
     MAIN_QUEUE,
@@ -23,7 +25,14 @@ from tezload.core.models import (
 )
 
 MB = 1024 * 1024
-FOLDER = r"C:\Users\Test\Downloads\TezLoad"
+
+
+def full(*parts: str) -> str:
+    """A full path that is valid on this system: C:\\a\\b or /a/b."""
+    return "C:\\" + "\\".join(parts) if config.WINDOWS else "/" + "/".join(parts)
+
+
+FOLDER = full("Users", "Test", "Downloads", "TezLoad")
 
 
 def make_download(item_id: int, name: str = "", **values) -> Download:
@@ -153,7 +162,7 @@ class FakeService:
         )
 
     def _check_link(self, url, _context=None) -> LinkInfo:
-        return LinkInfo(url, "movie.zip", 700 * MB, True, 1, FOLDER + r"\Compressed")
+        return LinkInfo(url, "movie.zip", 700 * MB, True, 1, os.path.join(FOLDER, "Compressed"))
 
     def _save_settings(self, settings) -> None:
         self.settings = copy.deepcopy(settings)

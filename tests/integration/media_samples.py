@@ -5,6 +5,8 @@ import shutil
 import subprocess
 from pathlib import Path
 
+from tezload import config
+
 ROOT = Path(__file__).resolve().parents[2]
 TOOLS = Path(os.environ.get("TEZLOAD_TOOLS") or ROOT / "tools" / "bin")
 CACHE = ROOT / "tests" / "media_cache" / "v1"
@@ -23,7 +25,7 @@ Second line
 
 def ffmpeg(*args: str, cwd: Path) -> None:
     done = subprocess.run(
-        [str(TOOLS / "ffmpeg.exe"), "-hide_banner", "-loglevel", "error", "-y", *args],
+        [str(TOOLS / config.program("ffmpeg")), "-hide_banner", "-loglevel", "error", "-y", *args],
         cwd=cwd,
         capture_output=True,
         timeout=50,

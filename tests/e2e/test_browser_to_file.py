@@ -11,12 +11,12 @@ import os
 import subprocess
 import sys
 import time
-import winreg
 from pathlib import Path
 
 import pytest
 
 from tests.integration.media_samples import TOOLS, make_samples
+from tezload import config
 from tezload.branding import EXTENSION_ID
 from tezload.core.instance import AlreadyRunning
 from tezload.core.models import Status
@@ -27,6 +27,9 @@ from tezload.ipc import pipe_client, registration
 from tezload.ipc.registration import host_path, register, unregister
 
 ROOT = Path(__file__).resolve().parents[2]
+# The folder of an installed TezLoad, to test that one and not the source.
+INSTALLED = Path(os.environ["TEZLOAD_APP"]) if os.environ.get("TEZLOAD_APP") else None
+SOURCE = [sys.executable, "-m", "tezload.app"]
 BROWSERS = Path(os.environ.get("PLAYWRIGHT_BROWSERS_PATH") or ROOT / "tools" / "browsers")
 if not list(BROWSERS.glob("chromium-*/INSTALLATION_COMPLETE")):
     pytest.skip("Playwright's Chromium is not in tools/browsers", allow_module_level=True)
@@ -79,9 +82,8 @@ class App:
         self.process = None
 
     def start(self):
-        self.process = subprocess.Popen(
-            [sys.executable, "-m", "tezload.app", "--minimized"], cwd=ROOT
-        )
+        program = [str(INSTALLED / config.program("TezLoad"))] if INSTALLED else SOURCE
+        self.process = subprocess.Popen([*program, "--minimized"], cwd=ROOT)
         wait_for(self.answers)
 
     def answers(self):
@@ -116,9 +118,21 @@ def app(tmp_path):
     result.kill()
 
 
+def host_program() -> Path:
+    return INSTALLED / config.program("tezload-host") if INSTALLED else host_path()
+
+
 @pytest.fixture
 def host(monkeypatch, tmp_path):
     monkeypatch.setattr(registration, "BROWSERS", {"Chromium": "Chromium"})
+    if not config.WINDOWS:  # each profile has its own place, so nothing real is touched
+        monkeypatch.setattr(registration, "FOLDERS", {"Chromium": "profile"})
+        (tmp_path / "profile").mkdir()
+        assert register(host_program(), tmp_path / "home", root=str(tmp_path)) == ["Chromium"]
+        yield
+        return
+    import winreg
+
     key = registration._key(registration.ROOT, "Chromium")
     try:
         winreg.CloseKey(winreg.OpenKey(winreg.HKEY_CURRENT_USER, key))
@@ -127,7 +141,7 @@ def host(monkeypatch, tmp_path):
     else:
         pytest.fail("TezLoad is already registered for Chromium on this PC. Remove that first.")
     try:
-        assert register(host_path(), tmp_path / "home") == ["Chromium"]
+        assert register(host_program(), tmp_path / "home") == ["Chromium"]
         yield
     finally:
         unregister()
@@ -260,7 +274,9 @@ def test_picked_links_are_downloaded(browser, app, server):
         assert (app.folder / "Compressed" / name[1:]).read_bytes() == res.data
 
 
-@pytest.mark.skipif(not (TOOLS / "yt-dlp.exe").exists(), reason="the media tools are missing")
+@pytest.mark.skipif(
+    not (TOOLS / config.program("yt-dlp")).exists(), reason="the media tools are missing"
+)
 def test_video_button_to_finished_video(browser, app, server, monkeypatch):
     """The page has 144p, 288p and 432p with separate sound. The best one is chosen and merged."""
     monkeypatch.setenv("TEZLOAD_TOOLS", str(TOOLS))
@@ -292,7 +308,9 @@ def test_video_button_to_finished_video(browser, app, server, monkeypatch):
     wait_for(lambda: "Sent to TezLoad" in text())
     done = wait_for(lambda: [p for p in app.folder.rglob("*.mp4") if p.parent.name == "Video"], 40)
     args = ["-v", "error", "-show_entries", "stream=codec_type,height", "-of", "json", str(done[0])]
-    found = subprocess.run([str(TOOLS / "ffprobe.exe"), *args], capture_output=True, timeout=30)
+    found = subprocess.run(
+        [str(TOOLS / config.program("ffprobe")), *args], capture_output=True, timeout=30
+    )
     kinds = {s["codec_type"]: s.get("height") for s in json.loads(found.stdout)["streams"]}
     assert kinds == {"video": 432, "audio": None}
     wait_for(lambda: len(app.files()) == 1)

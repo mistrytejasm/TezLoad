@@ -1,7 +1,7 @@
 [project]
 name = "tezload"
 version = "0.1.0"
-description = "A free download manager for Windows with a Chrome and Brave extension"
+description = "A free download manager for Windows and Ubuntu with a Chrome and Brave extension"
 authors = [{ name = "TejasH MistrY" }]
 license = "LicenseRef-PolyForm-Noncommercial-1.0.0"
 license-files = ["LICENSE"]

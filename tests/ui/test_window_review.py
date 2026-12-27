@@ -8,7 +8,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 
-from tests.ui.fake import MB, VIDEO, make_download
+from tests.ui.fake import MB, VIDEO, full, make_download
 from tezload.core import events as ev
 from tezload.core.models import (
     AfterAction,
@@ -21,7 +21,7 @@ from tezload.core.models import (
 from tezload.ui import system
 from tezload.ui.widgets import Question
 
-INFO = LinkInfo("https://example.com/files/a.zip", "a.zip", MB, True, 1, "C:\\D")
+INFO = LinkInfo("https://example.com/files/a.zip", "a.zip", MB, True, 1, full("D"))
 
 
 def questions(title: str) -> list[Question]:
@@ -223,7 +223,7 @@ def test_a_found_threat_is_not_opened_without_a_question(qtbot, window, control,
     window.do_open()
     assert not safe_ui
     questions("Open")[0].buttons["yes"].click()
-    qtbot.waitUntil(lambda: safe_ui == [r"C:\Users\Test\Downloads\TezLoad\a.pdf"])
+    qtbot.waitUntil(lambda: safe_ui == [full("Users", "Test", "Downloads", "TezLoad", "a.pdf")])
 
 
 def test_an_unknown_program_is_not_opened_without_a_question(qtbot, window, control, monkeypatch):
@@ -245,8 +245,8 @@ def test_an_unknown_program_is_not_opened_without_a_question(qtbot, window, cont
 
 
 def test_deleting_shows_the_full_place(window, control):
-    show(control, make_download(700, "a.pdf", status=Status.COMPLETED, save_dir="C:\\Other"))
+    show(control, make_download(700, "a.pdf", status=Status.COMPLETED, save_dir=full("Other")))
     window.table.select_id(700)
     window.do_remove()
     texts = [w.text() for w in questions("Remove")[0].findChildren(type(window.notice.text))]
-    assert any("C:\\Other\\a.pdf" in text for text in texts)
+    assert any(full("Other", "a.pdf") in text for text in texts)

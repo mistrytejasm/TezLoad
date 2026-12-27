@@ -6,13 +6,14 @@ TezLoad has no server, no account, no ads and no tracking. The author receives n
 
 | Data | Where |
 |---|---|
-| Your list of downloads, with their links | `%LOCALAPPDATA%\TezLoad` |
+| Your list of downloads, with their links | `%LOCALAPPDATA%\TezLoad`, on Ubuntu `~/.local/share/tezload` |
 | Settings | The same folder |
 | Logs, without links, cookies or passwords | The same folder |
-| Saved logins | Windows Credential Manager |
+| Saved logins | Windows Credential Manager, on Ubuntu the keyring of your desktop |
 | Settings of the extension | Your browser |
 
-Downloads from a private window are not saved in the list. The uninstaller can delete all of this.
+Downloads from a private window are not saved in the list. The Windows uninstaller can delete all of
+this. On Ubuntu, delete the folder.
 
 ## What the extension reads, and why
 

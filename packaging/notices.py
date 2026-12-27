@@ -8,7 +8,7 @@ import sys
 from importlib import metadata
 from pathlib import Path
 
-from fetch_tools import load_lock
+from fetch_tools import tools_here
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
@@ -75,11 +75,17 @@ def _text(name: str) -> str:
 
 
 def _python_licence() -> str:
-    return (Path(sys.base_prefix) / "LICENSE.txt").read_text("utf-8")
+    base = Path(sys.base_prefix)
+    places = [base, base / "lib" / f"python{sys.version_info[0]}.{sys.version_info[1]}"]
+    return (
+        next(p for p in places if (p / "LICENSE.txt").is_file())
+        .joinpath("LICENSE.txt")
+        .read_text("utf-8")
+    )
 
 
 def create() -> str:
-    tools = {tool["name"]: tool for tool in load_lock()["tools"]}
+    tools = {tool["name"]: tool for tool in tools_here()}
     packages = shipped_packages()
     qt = packages["pyside6-essentials"].version
     ffmpeg = tools["ffmpeg"]
@@ -90,7 +96,7 @@ def create() -> str:
         "Third-party software in TezLoad\n\n"
         "TezLoad contains the programs and libraries below. Each one belongs to its own authors\n"
         "and has its own licence. TezLoad uses yt-dlp, Deno and ffmpeg as separate programs.\n"
-        "The Qt libraries are separate DLL files in the _internal\\PySide6 folder: you may\n"
+        "The Qt libraries are separate files in the PySide6 folder inside _internal: you may\n"
         "replace them with your own compatible build, and study how TezLoad works with them.\n",
         _part(
             f"Qt {qt}, PySide6 {qt} and Shiboken6 {qt}",

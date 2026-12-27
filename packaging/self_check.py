@@ -1,4 +1,4 @@
-"""Runs inside TezLoad.exe before the app. It does nothing unless build.py asks for a check:
+"""Runs inside the packaged app before the app. It does nothing unless build.py asks for a check:
 
     TezLoad.exe --self-check result.json
 
@@ -45,6 +45,11 @@ def _check() -> list[str]:
     def passwords():
         import keyring
 
+        if sys.platform != "win32":  # the PC that builds the app has no keyring
+            import keyring.backends.SecretService
+            import secretstorage
+
+            return bool(keyring.backends.SecretService.Keyring and secretstorage)
         return "Windows" in type(keyring.get_keyring()).__module__
 
     def pictures():

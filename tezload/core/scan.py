@@ -5,8 +5,12 @@ import os
 import subprocess
 from pathlib import Path
 
+from tezload import config
+
 
 def find_scanner() -> Path | None:
+    if not config.WINDOWS:
+        return None  # the setting is not shown there
     platform = Path(os.environ.get("ProgramData", "C:/ProgramData"))
     versions = platform / "Microsoft" / "Windows Defender" / "Platform"
     try:
@@ -33,7 +37,7 @@ async def scan(path: Path, scanner: Path | None = None) -> tuple[bool | None, st
             stdin=subprocess.DEVNULL,
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
-            creationflags=0x08000000,
+            creationflags=0x08000000 if config.WINDOWS else 0,
         )
     except OSError:
         return None, "Microsoft Defender could not be started"

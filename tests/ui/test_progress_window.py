@@ -3,7 +3,7 @@
 import pytest
 from PySide6.QtWidgets import QLabel
 
-from tests.ui.fake import MB, make_download, make_segments
+from tests.ui.fake import MB, full, make_download, make_segments
 from tezload.branding import AUTHOR
 from tezload.core import events as ev
 from tezload.core.models import LinkInfo, OnDuplicate, Status
@@ -11,7 +11,7 @@ from tezload.ui.about import AboutDialog
 from tezload.ui.model import Filter
 from tezload.ui.widgets import Question
 
-INFO = LinkInfo("https://example.com/files/file-0700.zip", "file-0700.zip", MB, True, 1, "C:\\D")
+INFO = LinkInfo("https://example.com/files/file-0700.zip", "file-0700.zip", MB, True, 1, full("D"))
 
 
 def asked(home) -> Question:

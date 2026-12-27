@@ -2,6 +2,8 @@
 
 import ctypes
 import logging
+import os
+import signal
 import sys
 import time
 
@@ -9,6 +11,7 @@ from PySide6.QtCore import QObject, QTimer
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtWidgets import QApplication
 
+from tezload import config
 from tezload.branding import APP_ID, APP_NAME, APP_VERSION
 from tezload.ui import art, theme
 from tezload.ui.bridge import Bridge
@@ -131,15 +134,30 @@ def _message(title: str, text: str) -> None:
     question.exec()
 
 
+def _end_on_signal(app: QApplication, ours: App) -> None:
+    """Linux ends programs with a signal when the user signs out. Python only notices it while
+    Python code runs, so a timer makes sure that this happens."""
+    for number in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
+        signal.signal(number, lambda *_: ours.quit())
+    timer = QTimer(app, interval=300)
+    timer.timeout.connect(lambda: None)
+    timer.start()
+
+
 def run(argv: list[str]) -> int:
     """argv: the arguments without the name of the program."""
     if _show_running_app():
         return 0
     if sys.platform == "win32":  # so the taskbar shows our icon and not the one of Python
         ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(APP_ID)
+    if not config.WINDOWS:
+        # Wayland does not let an app show or place its own window. TezLoad needs that when the
+        # browser asks a question, so it uses the X11 way, which every Ubuntu desktop also has.
+        os.environ.setdefault("QT_QPA_PLATFORM", "xcb;wayland")
     app = QApplication.instance() or QApplication([APP_NAME, *argv])
     app.setApplicationName(APP_NAME)
     app.setApplicationVersion(APP_VERSION)
+    app.setDesktopFileName(APP_ID)
     app.setWindowIcon(art.app_icon())
     app.setQuitOnLastWindowClosed(False)
     theme.setup(app)
@@ -163,6 +181,10 @@ def run(argv: list[str]) -> int:
     from tezload.ipc.pipe_server import PipeServer
 
     ours = App(bridge, PipeServer(service.browser_request), "--minimized" in argv)
+    if not config.WINDOWS:
+        _end_on_signal(app, ours)
+        if config.is_packaged():  # also finds browsers that were installed after TezLoad
+            bridge.call("register_browsers", fail=lambda err: None)
     app.commitDataRequest.connect(lambda _manager: ours.session_ends())
     try:
         ours.start()

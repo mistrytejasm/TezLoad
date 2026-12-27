@@ -4,6 +4,7 @@ import asyncio
 import hashlib
 import logging
 import random
+import sys
 import time
 
 import pytest
@@ -401,8 +402,9 @@ async def test_names_from_the_server_stay_in_the_folder(rig, server):
     item = await rig.get(server.url("/x"))
     rig.check(item, res.data)
     assert item.file_name == "evil.exe" and rig.path(item).parent == rig.folder
-    mark = open(f"{rig.path(item)}:Zone.Identifier").read()
-    assert "ZoneId=3" in mark
+    if sys.platform == "win32":
+        mark = open(f"{rig.path(item)}:Zone.Identifier").read()
+        assert "ZoneId=3" in mark
 
 
 async def test_existing_files_are_never_replaced(rig, server):

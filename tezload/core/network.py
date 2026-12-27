@@ -1,12 +1,13 @@
 """How fast this PC is downloading right now, all programs together.
 
-Windows counts the bytes of every network adapter. This only reads those counters: it makes no
-traffic, and it cannot see what the bytes are or which program they belong to.
+Windows and Linux count the bytes of every network adapter. This only reads those counters: it
+makes no traffic, and it cannot see what the bytes are or which program they belong to.
 """
 
 import ctypes
 import sys
 from ctypes import wintypes
+from pathlib import Path
 
 from tezload.engine.transfer import SpeedMeter
 
@@ -49,12 +50,12 @@ class _Table(ctypes.Structure):
 
 
 def received() -> dict[int, int] | None:
-    """Bytes received by each real adapter that is connected. None: Windows does not say.
+    """Bytes received by each real adapter that is connected. None: the system does not say.
 
     Only real adapters count. The bytes of a VPN also pass a real one, and Windows lists helper
     entries with the same numbers again."""
     if sys.platform != "win32":
-        return None
+        return _received_linux()
     table = ctypes.POINTER(_Table)()
     try:
         library = ctypes.WinDLL("iphlpapi")
@@ -75,6 +76,22 @@ def received() -> dict[int, int] | None:
         }
     finally:
         library.FreeMibTable(table)
+
+
+def _received_linux(root: Path = Path("/sys/class/net")) -> dict[int, int] | None:
+    """Only real adapters have a "device"; VPNs, bridges and the loop inside the PC have none."""
+    found = {}
+    try:
+        for adapter in root.iterdir():
+            try:
+                if (adapter / "device").exists():
+                    number = int((adapter / "ifindex").read_text())
+                    found[number] = int((adapter / "statistics" / "rx_bytes").read_text())
+            except (OSError, ValueError):
+                continue  # it was unplugged at this moment
+    except OSError:
+        return None
+    return found
 
 
 class NetworkMeter:

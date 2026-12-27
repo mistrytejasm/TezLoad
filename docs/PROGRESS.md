@@ -30,8 +30,11 @@ To continue: read this file and `docs/DESIGN.md`, then do the "Next" step.
 - A window for each download that the user starts (`tezload/ui/progress_window.py`), with an own
   switch in the settings. **Remove all**, with the choice to delete the finished files too.
 - README for new users, a form for problems, and the way to send a fix.
+- Ubuntu (branch `feature/ubuntu`): the same code runs on Windows and Ubuntu, and `packaging/linux`
+  builds a `.deb` in Docker. Results: `docs/TEST_REPORT.md`.
 
 ## Next
+- Try the `.deb` on a real Ubuntu desktop with real Chrome and Brave. Only Docker was used so far.
 - Run `python -m tests.endurance 120` again. The log of the run on 2026-12-27 was lost, so its result
   is not known.
 - The installer was run on the laptop: install, launch, download, pause, resume and video work.
@@ -39,6 +42,8 @@ To continue: read this file and `docs/DESIGN.md`, then do the "Next" step.
 - The checks in `docs/MANUAL_TESTS.md`, first of all real Chrome and Brave.
 
 ## Known problems
+- Ubuntu: browsers from Snap or Flatpak cannot connect. There is no virus scan. The tray icon needs
+  the AppIndicator extension. The app uses X11 (XWayland on a Wayland desktop).
 - ffmpeg updates are refused: its project moved to a new GitHub owner, and a person must approve that
   first. On 2026-12-27 the user decided to keep them blocked (`SOURCES` in `tezload/media/updater.py`).
 - The speed limit for all downloads counts for each video separately, so several videos at the same
