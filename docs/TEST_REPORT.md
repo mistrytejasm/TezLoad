@@ -10,6 +10,10 @@
 | Launch | PASS | First window after 2.1 seconds, welcome steps finished |
 | Download, pause, resume | PASS | 60 MB over 8 connections, paused at 39%. All 8 continued from their saved bytes, SHA-256 matches |
 | Video | PASS | Three qualities listed, 432p H.264 with AAC sound saved (ffprobe). Local server |
+| Update over the running app | PASS | Silent run, exit code 0, the app closed by itself. The list and the start with Windows stayed |
+| Large file from the internet | PASS | Ubuntu, 371 MB over 7 to 8 connections, SHA-256 matches the list of Ubuntu |
+| File speed and network speed | PASS | Five readings during that download: "Whole network" was at most 0.2 MB/s away from the counter of Windows |
+| Video from the browser (YouTube) | PASS | Chromium with the installed extension and app. The list was complete 11 seconds after the look-up started, before any click: 40 with sound, 39 without, 17 audio. The app asked first, then saved 144p with sound (ffprobe) |
 | Uninstall | PASS | With the separate test installer (same script, own ID and folders). Program, tools, browser entries and startup entry are gone; settings, a finished and an unfinished download stay |
 | Uninstall while TezLoad runs, or with the answer "Yes" | NOT TESTED | The test was silent and the app was closed |
 | New Windows user account | NOT TESTED | Needs a second account |

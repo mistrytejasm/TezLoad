@@ -171,13 +171,19 @@ class BrowserRequests:
                 old.task.cancel()
                 del self._probes[key]
         context = self._context(msg)
-        # The extension shows one video, so a long playlist would only cost time.
-        task = asyncio.create_task(self.engine.probe_media(msg["url"], context, longest=1))
+        task = asyncio.create_task(self._find_formats(msg["url"], msg.get("title"), context))
         # Reading the exception here stops asyncio from logging it. It could hold a URL.
         task.add_done_callback(lambda t: t.cancelled() or t.exception())
         key = secrets.token_urlsafe(16)
         self._probes[key] = _Probe(task, context, now)
         return {"probeId": key}
+
+    async def _find_formats(self, url: str, title: str | None, context: RequestContext):
+        # The extension shows one video, so a long playlist would only cost time.
+        info = await self.engine.probe_media(url, context, longest=1)
+        # A stream has no title of its own, only the name in its address, like "master".
+        nameless = info.title == "Video" or info.title == name_from(url).rpartition(".")[0]
+        return replace(info, title=title[:300]) if title and nameless else info
 
     async def _cancel_probe(self, msg: dict) -> dict:
         if found := self._probes.pop(msg["probeId"], None):

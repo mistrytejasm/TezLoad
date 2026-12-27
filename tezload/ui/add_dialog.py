@@ -170,7 +170,9 @@ class AddDialog(Dialog):
         self._show_info(replace_info(info, self.item))
 
     def _show_video(self, info: LinkInfo) -> None:
-        self.quality.setText(formats.describe(info.formats, info.convert_audio))
+        text = formats.describe(info.formats, info.convert_audio)
+        self.quality.setText(text)
+        self.quality.setAccessibleName(text)  # else a screen reader only says "Quality"
         self._fields.setRowVisible(self.quality, True)
         self.more.hide()  # connections and checksums are for plain files
 

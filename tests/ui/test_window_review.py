@@ -67,6 +67,7 @@ def test_the_window_for_a_video_shows_quality_and_size(window, control):
     assert dialog.quality.text() == "1080p60 · MP4 · H.264 + AAC"
     assert dialog.quality.width() >= dialog.quality.sizeHint().width()
     assert not dialog.quality.wordWrap()
+    assert dialog.quality.accessibleName() == dialog.quality.text()
     assert dialog.quality.isVisible() and "105" in dialog.facts.text()
     assert "about" not in dialog.facts.text() and not dialog.more.isVisible()
     show(control, make_download(701))

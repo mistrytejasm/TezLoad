@@ -429,6 +429,24 @@ def test_a_video_from_the_browser_is_confirmed_too(app, monkeypatch):
     assert app.until(lambda: app.of(ev.ConfirmDownload)[1:])[0].info.size is None
 
 
+@pytest.mark.parametrize(
+    ("found", "shown"), [("master", "My film"), ("Video", "My film"), ("Real name", "Real name")]
+)
+def test_a_stream_gets_the_title_of_its_page(app, monkeypatch, found, shown):
+    async def fake(url, context=None, longest=5000):
+        return MediaInfo(url, found, formats=(MediaFormat("1", "both", "mp4"),))
+
+    monkeypatch.setattr(app.engine, "probe_media", fake)
+    fields = {"url": "http://e.com/v/master.m3u8?x=1", "title": "My film"}
+    key = app.ask("probe_media", **fields)["data"]["probeId"]
+    reply = app.until(
+        lambda: (
+            (r := app.ask("media_formats", probeId=key, page=0)["data"])["state"] == "ready" and r
+        )
+    )
+    assert reply["title"] == shown
+
+
 def test_a_slow_server_tells_the_size_later(app, monkeypatch):
     settings = app.call("snapshot").settings
     settings.confirm_browser_downloads = True
