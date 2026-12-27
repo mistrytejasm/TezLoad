@@ -8,7 +8,7 @@ from PySide6.QtWidgets import QLineEdit, QSpinBox, QWidget
 from tezload.core.models import Download, DuplicateInfo, OnDuplicate, Status
 from tezload.ipc.protocol import ProtocolError, check_url
 from tezload.ui.bridge import readable
-from tezload.ui.controller import Controller
+from tezload.ui.controller import Controller, full_path
 from tezload.ui.i18n import tr, tr_error
 from tezload.ui.model import shown_name
 from tezload.ui.patterns import with_scheme
@@ -68,11 +68,14 @@ def ask_remove(control: Controller, items: list[Download], parent: QWidget) -> Q
     """Deleting files is a second, separate choice, and it is never on by default."""
     finished = any(item.status is Status.COMPLETED for item in items)
     unfinished = any(item.status is not Status.COMPLETED for item in items)
-    if len(items) == 1:
-        text = tr("remove.one")
-        details = shown_name(items[0])
-    else:
-        text, details = tr("remove.many", count=len(items)), ""
+    text = tr("remove.one") if len(items) == 1 else tr("remove.many", count=len(items))
+    # The full place, because an imported list can name any file on this PC.
+    lines = [
+        full_path(item) if item.status is Status.COMPLETED else shown_name(item)
+        for item in items
+        if len(items) == 1 or item.status is Status.COMPLETED
+    ]
+    details = "\n".join([*lines[:8], *(["…"] if len(lines) > 8 else [])])
     if unfinished:
         details = f"{details}\n{tr('remove.unfinished')}".strip()
     question = Question(
@@ -138,11 +141,14 @@ class SpeedLimitDialog(Dialog):
         rate: int | None,
         slot: Callable[[int | None], None],
         parent: QWidget | None = None,
+        details: str = "",
     ):
         super().__init__(None, title, parent)
         self.setMinimumWidth(380)
         self._slot = slot
         self.body.addWidget(label(title, "heading"))
+        if details:
+            self.body.addWidget(label(details))
         self.box = limit_box(rate)
         fields = form()
         add_field(fields, tr("limit.label"), self.box)

@@ -21,17 +21,18 @@ from PySide6.QtWidgets import (
 from tezload.branding import APP_NAME
 from tezload.core import events as ev
 from tezload.core.models import Category, Download, Status
-from tezload.ui import art, formatting
+from tezload.ui import art, formatting, system
 from tezload.ui.about import AboutDialog, ShortcutsDialog
 from tezload.ui.add_dialog import AddDialog
 from tezload.ui.batch_dialog import BatchDialog, ChooseLinksDialog
+from tezload.ui.bridge import readable
 from tezload.ui.browser_setup import BrowserDialog
 from tezload.ui.categories_dialog import CategoriesDialog
-from tezload.ui.controller import Controller, can_pause, can_resume, needs_link
+from tezload.ui.controller import Controller, can_pause, can_resume, full_path, needs_link
 from tezload.ui.details import DetailsPanel
 from tezload.ui.grabber_dialog import GrabberDialog
 from tezload.ui.i18n import tr, tr_error
-from tezload.ui.model import GROUPS, Column, Filter, shown_name
+from tezload.ui.model import GROUPS, Column, Filter, is_private, shown_name
 from tezload.ui.patterns import clipboard_link, name_of
 from tezload.ui.questions import (
     RefreshLinkDialog,
@@ -290,7 +291,8 @@ class MainWindow(QMainWindow):
         self.model.counted.connect(self._show_counts)
         self.model.modelReset.connect(self._selection_changed)
         self.details.new_link.connect(self.open_new_link)
-        self.details.restart.connect(lambda item_id: control.restart([item_id]))
+        self.details.restart.connect(self._restart_one)
+        self.details.resume.connect(lambda item_id: control.resume([item_id]))
         control.lists_changed.connect(self._show_lists)
         control.queue_running.connect(self._show_running)
         control.settings_changed.connect(lambda *_: self._show_status())
@@ -560,14 +562,16 @@ class MainWindow(QMainWindow):
         return self if self.isVisible() and not self.isMinimized() else None
 
     def do_add(self) -> None:
-        self.open_add(self._copied_link())
+        self.open_add("" if "add" in self.dialogs else self._copied_link())
 
     def open_add(self, url: str = "") -> None:
-        old = self.dialogs.get("add")
+        name, old = "add", self.dialogs.get("add")
         if old and url and not old.url.text():
             old.url.setText(url)
             old.check()
-        self.open("add", lambda: AddDialog(self.control, url, self._home()))
+        elif old and url and old.url.text() != url:
+            name = f"add {url}"  # the open one is busy with another link
+        self.open(name, lambda: AddDialog(self.control, url, self._home()))
 
     def _copied_link(self) -> str:
         """Paste for the user when the clipboard holds one link to a file."""
@@ -580,6 +584,7 @@ class MainWindow(QMainWindow):
     def open_video(self, url: str) -> None:
         old = self.dialogs.get("video")
         if old and url:
+            old.cancel_look()  # it may still be looking at another link
             old.url.setText(url)
             old.look()
         self.open("video", lambda: VideoDialog(self.control, url, self._home()))
@@ -630,8 +635,29 @@ class MainWindow(QMainWindow):
 
     def do_open(self) -> None:
         items = self.selected()
-        if len(items) == 1 and items[0].status is Status.COMPLETED:
-            self.control.open_file(items[0])
+        if len(items) != 1 or items[0].status is not Status.COMPLETED:
+            return
+        item, row = items[0], self.model.get(items[0].id)
+        if row and row.scan and row.scan[0] is False:
+            self._ask_open(item, tr("open.threat"))
+        else:
+            self.control.open_file(item, fail=lambda err: self._not_opened(item, err))
+
+    def _not_opened(self, item: Download, err: BaseException) -> None:
+        if isinstance(err, system.NotSure):
+            self._ask_open(item, tr("open.not_sure"))
+        else:
+            self.show_error(readable(err))
+
+    def _ask_open(self, item: Download, text: str) -> None:
+        confirm(
+            self,
+            tr("open.title"),
+            text,
+            tr("open.button"),
+            lambda: self.control.open_file(item, sure=True),
+            details=full_path(item),
+        )
 
     def do_open_folder(self) -> None:
         if items := self.selected():
@@ -639,6 +665,7 @@ class MainWindow(QMainWindow):
 
     def do_resume(self) -> None:
         items = [item for item in self.selected() if can_resume(item.status)]
+        items = self._not_asked(items)
         if len(items) == 1 and needs_link(items[0]):
             self.open_new_link(items[0].id)
             return
@@ -647,9 +674,27 @@ class MainWindow(QMainWindow):
     def do_pause(self) -> None:
         self.control.pause([item.id for item in self.selected() if can_pause(item.status)])
 
+    def _not_asked(self, items: list[Download]) -> list[Download]:
+        """A download whose question is still open starts only with the answer."""
+        asked = {item_id for item_id, _ in self._waiting}
+        if self._question:
+            asked.add(self._question[0])
+        if any(item.id in asked for item in items):
+            self._question[1].present()
+        return [item for item in items if item.id not in asked]
+
     def do_restart(self) -> None:
+        self._restart(self.selected())
+
+    def _restart_one(self, item_id: int) -> None:
+        if row := self.model.get(item_id):
+            self._restart([row.item])
+
+    def _restart(self, items: list[Download]) -> None:
         """Asks first, because everything that was downloaded is thrown away."""
-        items = self.selected()
+        items = self._not_asked(items)
+        if not items:
+            return
         ids = [item.id for item in items]
         if not any(item.done_bytes for item in items):
             self.control.restart(ids)
@@ -712,7 +757,11 @@ class MainWindow(QMainWindow):
 
         title = tr("limit.title")
         first = items[0].speed_limit
-        self.open("limit", lambda: SpeedLimitDialog(title, first, set_limit, self._home()))
+        many = len(items) > 1
+        details = tr("limit.many", count=len(items)) if many else shown_name(items[0])
+        if old := self.dialogs.get("limit"):
+            old.reject()  # it belongs to the downloads that were chosen before
+        self.open("limit", lambda: SpeedLimitDialog(title, first, set_limit, self._home(), details))
 
     def _limit_set(self, item_id: int, rate: int | None) -> None:
         if row := self.model.get(item_id):
@@ -770,9 +819,7 @@ class MainWindow(QMainWindow):
             case ev.FileChangedOnServer():
                 self._queue_question(event.download_id, lambda: self._make_changed(event))
             case ev.ChooseLinks():
-                self._queue_question(
-                    None, lambda: ChooseLinksDialog(self.control, event, self._home())
-                )
+                self._queue_question(None, lambda: ChooseLinksDialog(self.control, event))
             case ev.DownloadRemoved():
                 self._drop_questions(event.download_id)
             case ev.FinishCountdown():
@@ -791,7 +838,12 @@ class MainWindow(QMainWindow):
                 self.notice.say(f"{name}: {tr_error(event.text)}", kind)
 
     def _queue_question(self, item_id: int | None, make: Callable[[], Dialog | None]) -> None:
+        """Questions have no parent window: Windows hides those together with their parent."""
+        if item_id is not None:
+            self._drop_questions(item_id)  # only the newest question about a download counts
         self._waiting.append((item_id, make))
+        if self._question:
+            self._question[1].present()  # so the user sees why nothing new appears
         self._next_question()
 
     def _next_question(self) -> None:
@@ -808,7 +860,7 @@ class MainWindow(QMainWindow):
         self._next_question()
 
     def _drop_questions(self, item_id: int) -> None:
-        """The download is gone, so nobody needs to answer any more."""
+        """The download is gone or was started, so nobody needs to answer any more."""
         self._waiting = deque(entry for entry in self._waiting if entry[0] != item_id)
         if self._question and self._question[0] == item_id:
             dialog = self._question[1]
@@ -821,17 +873,17 @@ class MainWindow(QMainWindow):
         row = self.model.get(event.download_id)
         if row is None:
             return None
-        return AddDialog.for_confirm(self.control, row.item, event.info, self._home())
+        return AddDialog.for_confirm(self.control, row.item, event.info)
 
     def _make_changed(self, event: ev.FileChangedOnServer) -> Dialog | None:
         row = self.model.get(event.download_id)
-        return ask_file_changed(self.control, row.item, self._home()) if row else None
+        return ask_file_changed(self.control, row.item, None) if row else None
 
     def _show_countdown(self, event: ev.FinishCountdown) -> None:
         if self._finish:
             self._finish.show_seconds(event.seconds)
         elif event.seconds:
-            self._finish = FinishDialog(self.control, event.action, event.seconds, self._home())
+            self._finish = FinishDialog(self.control, event.action, event.seconds)
             self._finish.finished.connect(self._countdown_closed)
             self._finish.present()
 
@@ -839,6 +891,8 @@ class MainWindow(QMainWindow):
         self._finish = None
 
     def _status_changed(self, row, _old) -> None:
+        if row.active:
+            self._drop_questions(row.item.id)
         if row.item.status is Status.FAILED and needs_link(row.item):
             item_id = row.item.id
             text = f"{shown_name(row.item)}: {tr_error(row.item.error_text)}"
@@ -866,17 +920,31 @@ class MainWindow(QMainWindow):
     # ---- closing ----
 
     def do_exit(self) -> None:
-        if not self.control.active_count():
+        saved = lost = 0
+        for row in self.model.rows.values():
+            if is_private(row.item):
+                lost += row.item.status is not Status.COMPLETED
+            else:
+                saved += row.active
+        lists = [item_id for item_id, _ in self._waiting if item_id is None]
+        if self._question and self._question[0] is None:
+            lists.append(None)
+        if not (saved or lost or lists):
             self._exit()
             return
+        details = [tr("exit.details")] if saved else []
+        if lost:
+            details.append(tr("exit.private"))
+        if lists:
+            details.append(tr("exit.lists"))
         confirm(
             self._home(),
             tr("exit.title"),
-            tr("exit.text"),
+            tr("exit.text") if self.control.active_count() else tr("exit.open"),
             tr("exit.button"),
             self._exit,
-            details=tr("exit.details"),
-            danger=False,
+            details="\n".join(details),
+            danger=bool(lost or lists),
         )
 
     def _exit(self) -> None:

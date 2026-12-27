@@ -176,8 +176,8 @@ class Controller(QObject):
             if (row := self.model.get(item_id)) and not row.active:
                 self.bridge.call("edit", replace(row.item, category_id=category_id))
 
-    def open_file(self, item: Download) -> None:
-        self.bridge.run(system.open_path, str(PureWindowsPath(item.save_dir) / item.file_name))
+    def open_file(self, item: Download, sure: bool = False, fail=None) -> None:
+        self.bridge.run(system.open_path, full_path(item), sure, fail=fail)
 
     def open_folder(self, item: Download) -> None:
         self.bridge.run(system.show_in_folder, item.save_dir, item.file_name)
@@ -197,6 +197,10 @@ class Controller(QObject):
                 then()
 
         self.bridge.call("save_settings", new, then=saved, fail=fail, owner=owner)
+
+
+def full_path(item: Download) -> str:
+    return str(PureWindowsPath(item.save_dir) / item.file_name)
 
 
 def can_pause(status: Status) -> bool:

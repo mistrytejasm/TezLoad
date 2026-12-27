@@ -255,7 +255,7 @@ class Engine:
     async def confirm(self, download: Download, start_now: bool, on_duplicate: OnDuplicate) -> None:
         item = self._item(download.id)
         if item.id not in self.manager.held:
-            return
+            raise _refuse("This download has already started")
         if on_duplicate in (OnDuplicate.SKIP, OnDuplicate.RESUME):
             old = self._find_url(item.url, but=item.id)
             path = Path(download.save_dir) / files.clean_name(download.file_name)
@@ -344,7 +344,8 @@ class Engine:
         if self.manager.is_running(item.id):
             raise _refuse("Pause the download before changing it")
         self._check_queue(download.queue_id)
-        name = files.clean_name(download.file_name) if download.file_name else ""
+        # An empty name means "still open", so it never replaces a name that is known.
+        name = files.clean_name(download.file_name) if download.file_name else item.file_name
         folder = str(Path(download.save_dir).absolute())
         if item.status is Status.COMPLETED and (name, folder) != (item.file_name, item.save_dir):
             raise _refuse("A finished file cannot be moved or renamed here")

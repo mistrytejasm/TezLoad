@@ -24,7 +24,7 @@ from tezload.ui.bridge import readable
 from tezload.ui.controller import Controller
 from tezload.ui.i18n import tr, tr_error
 from tezload.ui.model import is_private
-from tezload.ui.patterns import extension_of, name_of, site_of, with_scheme
+from tezload.ui.patterns import extension_of, is_full_folder, name_of, site_of, with_scheme
 from tezload.ui.questions import ask_duplicate
 from tezload.ui.sidebar import queue_name
 from tezload.ui.widgets import (
@@ -305,7 +305,7 @@ class AddDialog(Dialog):
                 return
         if not name and not (self.item and not self.item.file_name):
             name = name_of(url)  # an open name may stay open: the server will give it
-        if not re.match(r"^(?:[A-Za-z]:[\\/]|\\\\)", folder):
+        if not is_full_folder(folder):
             self._refuse(tr("add.bad_folder"), self.folder.edit)
             return
         if checksum and not _HASH.fullmatch(checksum):

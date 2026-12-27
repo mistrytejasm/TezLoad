@@ -172,6 +172,9 @@
     "error.unknown": "Something went wrong",
     "exit.button": "Exit",
     "exit.details": "They are paused and saved. You can continue them later.",
+    "exit.lists": "The open list of links will be lost.",
+    "exit.open": "Something is not finished yet. Exit anyway?",
+    "exit.private": "Private downloads that are not finished are not saved. They will be lost.",
     "exit.text": "Downloads are still running. Exit anyway?",
     "exit.title": "Exit TezLoad",
     "export.done": "Exported downloads: {count}",
@@ -216,6 +219,7 @@
     "group.waiting": "Waiting",
     "import.done": "Imported downloads: {count}",
     "limit.label": "Highest speed",
+    "limit.many": "{count} downloads",
     "limit.none": "No limit",
     "limit.title": "Speed limit for the chosen downloads",
     "limit.title_all": "Speed limit for all downloads together",
@@ -253,6 +257,10 @@
     "menu.queues": "&Queues",
     "menu.set_category": "Set category",
     "menu.tools": "&Tools",
+    "open.button": "Open anyway",
+    "open.not_sure": "This file is a program, and Windows will not warn about it. Open it only if you know where it comes from.",
+    "open.threat": "The virus scan found a threat in this file. Open it anyway?",
+    "open.title": "Open the file?",
     "queue.is_running": "Running",
     "queue.is_stopped": "Stopped",
     "queue.main": "Main queue",
@@ -549,6 +557,7 @@
     "Use a full address, for example https://example.com": "Use a full address, for example https://example.com",
     "Videos from this site are not supported": "Videos from this site are not supported",
     "Windows did not allow changing the startup setting": "Windows did not allow changing the startup setting",
-    "Windows did not allow connecting the browsers": "Windows did not allow connecting the browsers"
+    "Windows did not allow connecting the browsers": "Windows did not allow connecting the browsers",
+    "This download has already started": "This download has already started"
   }
 }

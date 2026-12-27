@@ -24,7 +24,7 @@ from tezload.ui.bridge import readable
 from tezload.ui.controller import Controller
 from tezload.ui.i18n import tr, tr_error
 from tezload.ui.link_list import Link, LinkList
-from tezload.ui.patterns import with_scheme
+from tezload.ui.patterns import is_full_folder, with_scheme
 from tezload.ui.widgets import (
     Dialog,
     FolderEdit,
@@ -215,8 +215,17 @@ class VideoDialog(Dialog):
         self.clear_error()
         self._go(WAIT)
         self.stop.setFocus()
-        self._probe = self.ask(
-            "probe_media", url, RequestContext(), then=self.show_info, fail=self._look_failed
+
+        def only_newest(slot):
+            # An answer that is already on its way cannot be cancelled any more.
+            return lambda result: slot(result) if self._probe is probe else None
+
+        probe = self._probe = self.ask(
+            "probe_media",
+            url,
+            RequestContext(),
+            then=only_newest(self.show_info),
+            fail=only_newest(self._look_failed),
         )
 
     def cancel_look(self) -> None:
@@ -425,6 +434,11 @@ class VideoDialog(Dialog):
             entries = [place for place, link in enumerate(links) if id(link) in chosen]
         elif self.picked() is None:
             return
+        folder = self.folder.path()
+        if folder and not is_full_folder(folder):
+            self.show_error(tr("add.bad_folder"))
+            self.folder.edit.setFocus()
+            return
         self.clear_error()
         self.now.setEnabled(False)
         self.later.setEnabled(False)
@@ -432,7 +446,7 @@ class VideoDialog(Dialog):
             "add_media",
             self.info,
             self.options(),
-            self.folder.path() or None,
+            folder or None,
             entries,
             start_now,
             self.name.text().strip(),

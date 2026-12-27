@@ -99,6 +99,12 @@ class App(QObject):
         finally:
             self.bridge.close()
 
+    def session_ends(self) -> None:
+        """Windows asks before it signs out or shuts down. The user can still stop that, and a
+        window without an engine would be useless, so the whole app closes."""
+        self.quit()
+        self.shut_down()
+
 
 def _engine():
     """Imported late, so that a second copy of the app can leave quickly."""
@@ -157,7 +163,7 @@ def run(argv: list[str]) -> int:
     from tezload.ipc.pipe_server import PipeServer
 
     ours = App(bridge, PipeServer(service.browser_request), "--minimized" in argv)
-    app.commitDataRequest.connect(lambda _manager: ours.shut_down())
+    app.commitDataRequest.connect(lambda _manager: ours.session_ends())
     try:
         ours.start()
         return app.exec()

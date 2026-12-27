@@ -14,7 +14,7 @@ def safe_ui(qapp, monkeypatch):
     """English, the light theme, and nothing outside the test is opened or changed."""
     qapp.setQuitOnLastWindowClosed(False)
     opened = []
-    monkeypatch.setattr(system, "open_path", lambda path: opened.append(path))
+    monkeypatch.setattr(system, "open_path", lambda path, sure=False: opened.append(path))
     monkeypatch.setattr(system, "show_in_folder", lambda *place: opened.append(place))
     problems = []
     monkeypatch.setattr(sys, "excepthook", lambda *info: problems.append(info))

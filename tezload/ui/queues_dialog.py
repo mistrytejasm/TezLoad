@@ -333,6 +333,8 @@ class FinishDialog(Dialog):
     def __init__(self, control: Controller, action: AfterAction, seconds: int, parent=None):
         super().__init__(control.bridge, tr("finish.title"), parent)
         self.setWindowFlag(Qt.WindowType.WindowStaysOnTopHint)
+        # Over everything, so an open question can never block its Cancel button.
+        self.setWindowModality(Qt.WindowModality.ApplicationModal)
         self.setMinimumWidth(480)
         self._over = False
         center = Qt.AlignmentFlag.AlignCenter

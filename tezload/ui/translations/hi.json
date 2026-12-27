@@ -172,6 +172,9 @@
     "error.unknown": "कुछ गड़बड़ हो गई",
     "exit.button": "बंद करें",
     "exit.details": "वे रोककर सहेजे जाएँगे। आप उन्हें बाद में जारी रख सकते हैं।",
+    "exit.lists": "लिंक की खुली सूची खो जाएगी।",
+    "exit.open": "कुछ काम अभी पूरा नहीं हुआ है। फिर भी बंद करें?",
+    "exit.private": "अधूरे निजी डाउनलोड सहेजे नहीं जाते। वे खो जाएँगे।",
     "exit.text": "डाउनलोड अभी चल रहे हैं। फिर भी बंद करें?",
     "exit.title": "TezLoad बंद करें",
     "export.done": "निर्यात किए गए डाउनलोड: {count}",
@@ -216,6 +219,7 @@
     "group.waiting": "इंतज़ार में",
     "import.done": "आयात किए गए डाउनलोड: {count}",
     "limit.label": "अधिकतम गति",
+    "limit.many": "{count} डाउनलोड",
     "limit.none": "कोई सीमा नहीं",
     "limit.title": "चुने हुए डाउनलोड की गति सीमा",
     "limit.title_all": "सभी डाउनलोड की कुल गति सीमा",
@@ -253,6 +257,10 @@
     "menu.queues": "कतारें (&Q)",
     "menu.set_category": "श्रेणी चुनें",
     "menu.tools": "टूल (&T)",
+    "open.button": "फिर भी खोलें",
+    "open.not_sure": "यह फ़ाइल एक प्रोग्राम है और Windows इसके बारे में चेतावनी नहीं देगा। इसे तभी खोलें जब आपको पता हो कि यह कहाँ से आई है।",
+    "open.threat": "वायरस स्कैन को इस फ़ाइल में ख़तरा मिला। फिर भी खोलें?",
+    "open.title": "फ़ाइल खोलें?",
     "queue.is_running": "चल रही है",
     "queue.is_stopped": "रुकी हुई है",
     "queue.main": "मुख्य कतार",
@@ -549,6 +557,7 @@
     "Use a full address, for example https://example.com": "पूरा पता लिखें, जैसे https://example.com",
     "Videos from this site are not supported": "इस साइट के वीडियो समर्थित नहीं हैं",
     "Windows did not allow changing the startup setting": "Windows ने स्टार्टअप सेटिंग बदलने नहीं दी",
-    "Windows did not allow connecting the browsers": "Windows ने ब्राउज़र जोड़ने नहीं दिए"
+    "Windows did not allow connecting the browsers": "Windows ने ब्राउज़र जोड़ने नहीं दिए",
+    "This download has already started": "यह डाउनलोड पहले ही शुरू हो चुका है"
   }
 }

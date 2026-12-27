@@ -14,6 +14,11 @@ _RANGE = re.compile(r"\[(?:(\d{1,18})-(\d{1,18})|([a-z])-([a-z])|([A-Z])-([A-Z])
 _LINK = re.compile(r"\b(?:https?|ftps?)://[^\s<>\"'`]+", re.I)
 
 
+def is_full_folder(path: str) -> bool:
+    """D:\\Downloads or \\\\server\\share, but not a folder relative to somewhere else."""
+    return bool(re.match(r"^(?:[A-Za-z]:[\\/]|\\\\)", path))
+
+
 class TooManyLinks(ValueError):
     """The pattern would make more links than the limit."""
 

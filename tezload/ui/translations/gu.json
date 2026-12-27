@@ -172,6 +172,9 @@
     "error.unknown": "કંઈક ખોટું થયું",
     "exit.button": "બહાર નીકળો",
     "exit.details": "તે થોભાવીને સાચવાશે. તમે તેને પછી ચાલુ રાખી શકો છો.",
+    "exit.lists": "લિંકની ખુલ્લી યાદી ખોવાઈ જશે.",
+    "exit.open": "કંઈક હજી પૂરું થયું નથી. તો પણ બહાર નીકળવું છે?",
+    "exit.private": "અધૂરાં ખાનગી ડાઉનલોડ સચવાતાં નથી. તે ખોવાઈ જશે.",
     "exit.text": "ડાઉનલોડ હજી ચાલુ છે. તો પણ બહાર નીકળવું છે?",
     "exit.title": "TezLoad માંથી બહાર નીકળો",
     "export.done": "નિકાસ કરેલાં ડાઉનલોડ: {count}",
@@ -216,6 +219,7 @@
     "group.waiting": "રાહમાં",
     "import.done": "આયાત કરેલાં ડાઉનલોડ: {count}",
     "limit.label": "વધુમાં વધુ ઝડપ",
+    "limit.many": "{count} ડાઉનલોડ",
     "limit.none": "કોઈ મર્યાદા નહીં",
     "limit.title": "પસંદ કરેલાં ડાઉનલોડની ઝડપ મર્યાદા",
     "limit.title_all": "બધાં ડાઉનલોડની કુલ ઝડપ મર્યાદા",
@@ -253,6 +257,10 @@
     "menu.queues": "કતારો (&Q)",
     "menu.set_category": "શ્રેણી પસંદ કરો",
     "menu.tools": "સાધનો (&T)",
+    "open.button": "તો પણ ખોલો",
+    "open.not_sure": "આ ફાઇલ એક પ્રોગ્રામ છે અને Windows તેના વિશે ચેતવણી નહીં આપે. તે ક્યાંથી આવી છે તે ખબર હોય તો જ ખોલો.",
+    "open.threat": "વાયરસ સ્કેનને આ ફાઇલમાં જોખમ મળ્યું. તો પણ ખોલવી છે?",
+    "open.title": "ફાઇલ ખોલવી છે?",
     "queue.is_running": "ચાલુ છે",
     "queue.is_stopped": "બંધ છે",
     "queue.main": "મુખ્ય કતાર",
@@ -549,6 +557,7 @@
     "Use a full address, for example https://example.com": "પૂરું સરનામું લખો, જેમ કે https://example.com",
     "Videos from this site are not supported": "આ સાઇટના વીડિયો સમર્થિત નથી",
     "Windows did not allow changing the startup setting": "Windows એ સ્ટાર્ટઅપ સેટિંગ બદલવા દીધી નહીં",
-    "Windows did not allow connecting the browsers": "Windows એ બ્રાઉઝર જોડવા દીધાં નહીં"
+    "Windows did not allow connecting the browsers": "Windows એ બ્રાઉઝર જોડવા દીધાં નહીં",
+    "This download has already started": "આ ડાઉનલોડ પહેલેથી શરૂ થઈ ગયું છે"
   }
 }

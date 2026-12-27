@@ -278,6 +278,8 @@ class Dialog(QDialog):
         )
 
     def present(self) -> None:
+        if self.isMinimized():
+            self.showNormal()
         self.show()
         self.raise_()
         self.activateWindow()

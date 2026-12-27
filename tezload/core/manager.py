@@ -67,6 +67,7 @@ class DownloadManager:
         self._buckets: dict[int, TokenBucket] = {}
         self._jobs: dict[int, asyncio.Task] = {}
         self._untouchable: set[int] = set()
+        self._told: dict[int, str] = {}  # the file names that the UI knows
         self.held: set[int] = set()  # browser downloads that wait for the user's answer
         self.on_end: Callable[[Download], None] = lambda item: None  # a job has ended
         self._locks: dict[int, asyncio.Lock] = {}  # one command at a time for each download
@@ -135,6 +136,7 @@ class DownloadManager:
         self.store.add(item, context.private)
         self.items[item.id] = item
         self._contexts[item.id] = context
+        self._told[item.id] = item.file_name
         if hold:
             self.held.add(item.id)
         self.emit(ev.DownloadAdded(copy.deepcopy(item)))
@@ -178,6 +180,10 @@ class DownloadManager:
     def changed(self, item: Download) -> None:
         """Save an edited download and tell the UI."""
         self.store.update(item)
+        self._tell(item)
+
+    def _tell(self, item: Download) -> None:
+        self._told[item.id] = item.file_name
         self.emit(ev.DownloadChanged(copy.deepcopy(item)))
 
     def _lock(self, item_id: int) -> asyncio.Lock:
@@ -243,7 +249,7 @@ class DownloadManager:
                         ErrorCode.DISK_ERROR, "The file is in use and could not be deleted"
                     ) from err
             self.store.remove(item_id)
-            for table in (self.items, self._contexts, self._buckets, self._locks):
+            for table in (self.items, self._contexts, self._buckets, self._locks, self._told):
                 table.pop(item_id, None)
             self.held.discard(item_id)
         self.emit(ev.DownloadRemoved(item_id))
@@ -376,6 +382,8 @@ class DownloadManager:
     ) -> None:
         if not can_change(item.status, status):
             raise RuntimeError(f"Cannot go from {item.status} to {status}")
+        if self._told.get(item.id) != item.file_name:  # the server or the disk gave another name
+            self._tell(item)
         item.status, item.error_code, item.error_text = status, code, text
         if status is Status.COMPLETED:
             item.completed_at = _now()

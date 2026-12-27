@@ -29,7 +29,7 @@ from tezload.ui.bridge import readable
 from tezload.ui.browser_setup import BrowserSetup
 from tezload.ui.controller import Controller
 from tezload.ui.i18n import LANGUAGES, tr, tr_error
-from tezload.ui.patterns import site_of, with_scheme
+from tezload.ui.patterns import is_full_folder, site_of, with_scheme
 from tezload.ui.questions import limit_box, limit_value
 from tezload.ui.widgets import (
     Dialog,
@@ -374,7 +374,7 @@ class SettingsDialog(Dialog):
             self.show_error(problem)
             self.proxy.setFocus()
             return
-        if not re.match(r"^(?:[A-Za-z]:[\\/]|\\\\)", self.folder.path()):
+        if not is_full_folder(self.folder.path()):
             self.show_page("downloads")
             self.show_error(tr("add.bad_folder"))
             return

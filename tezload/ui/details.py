@@ -109,6 +109,7 @@ FACTS = ("status", "size", "speed", "left", "connections", "resume", "folder")
 class DetailsPanel(QFrame):
     new_link = Signal(int)
     restart = Signal(int)
+    resume = Signal(int)
 
     def __init__(self):
         super().__init__()
@@ -210,7 +211,11 @@ class DetailsPanel(QFrame):
             text, slot = tr("action.new_link"), lambda: self.new_link.emit(item_id)
             self.notice.say(status_text(row), "error", text, slot)
         elif item.status is Status.FAILED:
-            text, slot = tr("action.restart"), lambda: self.restart.emit(item_id)
+            broken = item.error_code in (ErrorCode.CHECKSUM, ErrorCode.FILE_CHANGED)
+            if item.done_bytes and item.resumable and not broken:
+                text, slot = tr("action.resume"), lambda: self.resume.emit(item_id)
+            else:
+                text, slot = tr("action.restart"), lambda: self.restart.emit(item_id)
             self.notice.say(status_text(row), "error", text, slot)
         elif item.error_text:
             self.notice.say(tr_error(item.error_text), "warn")
