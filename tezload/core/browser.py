@@ -118,6 +118,8 @@ class BrowserRequests:
             task = asyncio.create_task(self._ask_user(item, info, context))
             self._checks.add(task)
             task.add_done_callback(self._checks.discard)
+        else:
+            engine.emit(ev.BrowserDownloadStarted(item.id))
         return {"accepted": True}
 
     async def _ask_user(self, item: Download, info: LinkInfo, context: RequestContext) -> None:
@@ -233,6 +235,8 @@ class BrowserRequests:
         if ask:
             item = self.engine.manager.items[added[0]]
             self.engine.emit(ev.ConfirmDownload(item.id, _describe(item, info, options)))
+        else:
+            self.engine.emit(ev.BrowserDownloadStarted(added[0]))
         return {"accepted": True, "asking": ask}
 
 

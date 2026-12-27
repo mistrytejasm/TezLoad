@@ -1,0 +1,10 @@
+name: Suggest an idea
+description: Something that would make TezLoad better
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like to do, and why?
+    validations:
+      required: true

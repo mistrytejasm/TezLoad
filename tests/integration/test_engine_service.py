@@ -400,6 +400,14 @@ def test_browser_download_is_confirmed_first(app, server):
     assert (app.folder / "Compressed" / "mine.zip").read_bytes() == res.data
 
 
+def test_the_app_hears_about_a_browser_download_without_a_question(app, server):
+    server.add("/a.zip", size=100)
+    assert app.ask("add_download", url=server.url("/a.zip"), fileName="a.zip")["ok"]
+    started = app.until(lambda: app.of(ev.BrowserDownloadStarted))[0]
+    app.until(lambda: app.item(started.download_id).status is Status.COMPLETED)
+    assert not app.of(ev.ConfirmDownload)
+
+
 def test_a_video_from_the_browser_is_confirmed_too(app, monkeypatch):
     settings = app.call("snapshot").settings
     settings.confirm_browser_downloads = True

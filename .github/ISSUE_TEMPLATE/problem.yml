@@ -1,0 +1,40 @@
+name: Report a problem
+description: Something does not work, or works differently than you expected
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "Please do not post passwords, cookies or private links. Other people can read this."
+  - type: textarea
+    id: steps
+    attributes:
+      label: What did you do?
+      placeholder: "1. I opened ...  2. I pressed ..."
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What happened, and what did you expect?
+      description: Copy the text of the message, or add a screenshot.
+    validations:
+      required: true
+  - type: input
+    id: site
+    attributes:
+      label: Website
+      description: Only the name, for example example.com
+  - type: input
+    id: version
+    attributes:
+      label: Version of TezLoad
+      description: "Help > About TezLoad"
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Windows and browser
+      placeholder: Windows 11, Chrome 150
+    validations:
+      required: true

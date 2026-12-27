@@ -29,7 +29,10 @@ sys.path.insert(1, str(ROOT))
 from tezload.branding import (  # noqa: E402
     APP_NAME,
     APP_VERSION,
+    AUTHOR,
+    COPYRIGHT,
     EXTENSION_ID,
+    HOME_PAGE,
     HOST_NAME,
 )
 
@@ -170,6 +173,9 @@ def ensure_compiler() -> Path:
 def compiler_command(compiler: Path, test_root: Path | None) -> list[str]:
     values = {
         "AppVersion": APP_VERSION,
+        "Author": AUTHOR,
+        "Copyright": COPYRIGHT,
+        "HomePage": HOME_PAGE,
         "HostName": HOST_NAME,
         "BuildDir": BUILD,
         "OutDir": BUILD if test_root else ROOT / "dist",

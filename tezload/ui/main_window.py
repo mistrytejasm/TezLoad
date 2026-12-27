@@ -34,6 +34,7 @@ from tezload.ui.grabber_dialog import GrabberDialog
 from tezload.ui.i18n import tr, tr_error
 from tezload.ui.model import GROUPS, Column, Filter, is_private, shown_name
 from tezload.ui.patterns import clipboard_link, name_of
+from tezload.ui.progress_window import ProgressWindow, side_by_side
 from tezload.ui.questions import (
     RefreshLinkDialog,
     SpeedLimitDialog,
@@ -76,6 +77,8 @@ ACTIONS = {
     "pause": ("pause", "Ctrl+P"),
     "restart": ("restart", "Ctrl+Shift+R"),
     "remove": ("trash", "Del"),
+    "remove_all": ("trash", "Ctrl+Shift+Del"),
+    "progress": ("speed", "Ctrl+I"),
     "resume_all": ("play_all", "Ctrl+Alt+R"),
     "pause_all": ("pause_all", "Ctrl+Alt+P"),
     "copy_link": ("copy", "Ctrl+Shift+C"),
@@ -116,6 +119,8 @@ class MainWindow(QMainWindow):
         self.dialogs: dict[str, Dialog] = {}  # one of each kind, so none opens twice
         self._waiting: deque[tuple[int | None, Callable[[], Dialog]]] = deque()
         self._network: float | None = None
+        self.progress: dict[int, ProgressWindow] = {}
+        self._soon: int | None = None  # its window opens when the list knows it
         self._question: tuple[int | None, Dialog] | None = None
         self._finish: FinishDialog | None = None
         self._offered = ""
@@ -268,8 +273,8 @@ class MainWindow(QMainWindow):
         self._menu("menu.file", "add video batch grabber | import export | exit")
         self._menu(
             "menu.downloads",
-            "open open_folder | resume pause restart new_link | resume_all pause_all | "
-            "move_up move_down | copy_link limit properties | remove",
+            "open open_folder progress | resume pause restart new_link | resume_all pause_all | "
+            "move_up move_down | copy_link limit properties | remove remove_all",
         )
         self._menu("menu.queues", "queue_start queue_stop | queues")
         self._menu("menu.tools", "find | categories limit_all | browser settings")
@@ -294,7 +299,7 @@ class MainWindow(QMainWindow):
         self.model.counted.connect(self._show_counts)
         self.model.modelReset.connect(self._selection_changed)
         self.details.new_link.connect(self.open_new_link)
-        self.details.restart.connect(self._restart_one)
+        self.details.restart.connect(lambda item_id: self._restart_one(item_id))
         self.details.resume.connect(lambda item_id: control.resume([item_id]))
         control.lists_changed.connect(self._show_lists)
         control.queue_running.connect(self._show_running)
@@ -303,12 +308,15 @@ class MainWindow(QMainWindow):
         control.network_changed.connect(self._show_network)
         control.status_changed.connect(self._status_changed)
         control.video_wanted.connect(self.open_video)
+        control.started.connect(self._started)
         control.bridge.failed.connect(self.show_error)
         self._show_lists()
 
     def retranslate(self) -> None:
         self.live.refresh_texts()
         self.details.retranslate()
+        for shown in self.progress.values():
+            shown.retranslate()
         if self._network is not None:
             self._show_network(self._network)
         self._show_lists()
@@ -343,6 +351,7 @@ class MainWindow(QMainWindow):
     def _show_counts(self) -> None:
         self.sidebar.show_counts(self.model.counts())
         self._show_status()
+        self._update_actions()
 
     def _show_running(self) -> None:
         self.sidebar.show_running(self.control.running)
@@ -354,6 +363,8 @@ class MainWindow(QMainWindow):
         self.network_text.setText(text)
         self.network_text.setToolTip(tr("status_bar.network_tip"))
         self.details.show_network(speed)
+        for shown in self.progress.values():
+            shown.details.show_network(speed)
 
     def _show_status(self) -> None:
         speed = self.model.total_speed()
@@ -375,6 +386,10 @@ class MainWindow(QMainWindow):
         self._show_status()
         if self.details.item_id in ids:
             self.details.show_row(self.model.get(self.details.item_id))
+        for item_id in ids.intersection(self.progress):
+            self.progress[item_id].refresh()
+        if self._soon in ids:
+            self.show_progress(self._soon)
         if ids.intersection(self.table.selected_ids()):
             self._update_actions()
 
@@ -449,6 +464,8 @@ class MainWindow(QMainWindow):
             "pause": any(can_pause(item.status) for item in items),
             "restart": bool(items),
             "remove": bool(items),
+            "remove_all": bool(self.model.view),
+            "progress": bool(one),
             "copy_link": bool(items),
             "new_link": bool(one) and not done,
             "limit": bool(items),
@@ -509,9 +526,9 @@ class MainWindow(QMainWindow):
         menu.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         items = self.selected()
         if not items:
-            self._fill_menu(menu, "add video batch")
+            self._fill_menu(menu, "add video batch | remove_all")
             return menu
-        self._fill_menu(menu, "open open_folder | resume pause restart new_link |")
+        self._fill_menu(menu, "open open_folder progress | resume pause restart new_link |")
         ids = [item.id for item in items]
         queues = menu.addMenu(themed_icon("queue"), tr("menu.move_to_queue"))
         for queue in self.control.queues:
@@ -530,7 +547,7 @@ class MainWindow(QMainWindow):
                 lambda _=False, category_id=category_id: self.control.set_category(ids, category_id)
             )
         kinds.setEnabled(any(not self._is_active(item) for item in items))
-        self._fill_menu(menu, "| copy_link limit properties | remove")
+        self._fill_menu(menu, "| copy_link limit properties | remove remove_all")
         return menu
 
     def _table_menu(self, place) -> None:
@@ -648,23 +665,26 @@ class MainWindow(QMainWindow):
 
     def do_open(self) -> None:
         items = self.selected()
-        if len(items) != 1 or items[0].status is not Status.COMPLETED:
-            return
-        item, row = items[0], self.model.get(items[0].id)
+        if len(items) == 1 and items[0].status is Status.COMPLETED:
+            self._open_file(items[0], self)
+
+    def _open_file(self, item: Download, home) -> None:
+        """`home` is the window that shows questions and errors."""
+        row = self.model.get(item.id)
         if row and row.scan and row.scan[0] is False:
-            self._ask_open(item, tr("open.threat"))
+            self._ask_open(item, tr("open.threat"), home)
         else:
-            self.control.open_file(item, fail=lambda err: self._not_opened(item, err))
+            self.control.open_file(item, fail=lambda err: self._not_opened(item, err, home))
 
-    def _not_opened(self, item: Download, err: BaseException) -> None:
+    def _not_opened(self, item: Download, err: BaseException, home) -> None:
         if isinstance(err, system.NotSure):
-            self._ask_open(item, tr("open.not_sure"))
+            self._ask_open(item, tr("open.not_sure"), home)
         else:
-            self.show_error(readable(err))
+            home.show_error(readable(err))
 
-    def _ask_open(self, item: Download, text: str) -> None:
+    def _ask_open(self, item: Download, text: str, home) -> None:
         confirm(
-            self,
+            home,
             tr("open.title"),
             text,
             tr("open.button"),
@@ -677,8 +697,10 @@ class MainWindow(QMainWindow):
             self.control.open_folder(items[0])
 
     def do_resume(self) -> None:
-        items = [item for item in self.selected() if can_resume(item.status)]
-        items = self._not_asked(items)
+        self._resume(self.selected())
+
+    def _resume(self, items: list[Download]) -> None:
+        items = self._not_asked([item for item in items if can_resume(item.status)])
         if len(items) == 1 and needs_link(items[0]):
             self.open_new_link(items[0].id)
             return
@@ -699,11 +721,11 @@ class MainWindow(QMainWindow):
     def do_restart(self) -> None:
         self._restart(self.selected())
 
-    def _restart_one(self, item_id: int) -> None:
+    def _restart_one(self, item_id: int, home: QWidget | None = None) -> None:
         if row := self.model.get(item_id):
-            self._restart([row.item])
+            self._restart([row.item], home)
 
-    def _restart(self, items: list[Download]) -> None:
+    def _restart(self, items: list[Download], home: QWidget | None = None) -> None:
         """Asks first, because everything that was downloaded is thrown away."""
         items = self._not_asked(items)
         if not items:
@@ -713,7 +735,7 @@ class MainWindow(QMainWindow):
             self.control.restart(ids)
             return
         confirm(
-            self,
+            home or self,
             tr("restart.title"),
             tr("restart.text"),
             tr("restart.button"),
@@ -724,6 +746,46 @@ class MainWindow(QMainWindow):
     def do_remove(self) -> None:
         if items := self.selected():
             ask_remove(self.control, items, self)
+
+    def do_remove_all(self) -> None:
+        """Everything that the list shows now, so a filter also limits this."""
+        if items := [self.model.get(item_id).item for item_id in self.model.view]:
+            ask_remove(self.control, items, self, everything=True)
+
+    # ---- a window for one download ----
+
+    def do_progress(self) -> None:
+        if items := self.selected():
+            self.show_progress(items[0].id)
+
+    def _started(self, item_id: int) -> None:
+        if self.control.settings.show_progress:
+            self.show_progress(item_id)
+
+    def show_progress(self, item_id: int) -> None:
+        if self.model.get(item_id) is None:
+            self._soon = item_id  # the list hears about a new download a moment later
+            return
+        self._soon = None
+        shown = self.progress.get(item_id)
+        if shown is None:
+            shown = ProgressWindow(self.control, item_id, self._network)
+            side_by_side(shown, len(self.progress))
+            self.progress[item_id] = shown
+            shown.finished.connect(lambda _: self.progress.pop(item_id, None))
+            shown.toggled.connect(self._toggle_one)
+            shown.removed.connect(lambda item: ask_remove(self.control, [item], shown))
+            shown.opened.connect(lambda item: self._open_file(item, shown))
+            shown.details.new_link.connect(self.open_new_link)
+            shown.details.restart.connect(lambda found: self._restart_one(found, shown))
+            shown.details.resume.connect(lambda _: shown.row and self._resume([shown.row.item]))
+        shown.present()
+
+    def _toggle_one(self, item: Download) -> None:
+        if self._is_active(item):
+            self.control.pause([item.id])
+        else:
+            self._resume([item])
 
     def do_resume_all(self) -> None:
         self.control.bridge.call("resume_all")
@@ -829,6 +891,8 @@ class MainWindow(QMainWindow):
         match event:
             case ev.ConfirmDownload():
                 self._queue_question(event.download_id, lambda: self._make_confirm(event))
+            case ev.BrowserDownloadStarted():
+                self._started(event.download_id)
             case ev.LinkChecked():
                 self._late_info(event)
             case ev.FileChangedOnServer():
@@ -836,6 +900,8 @@ class MainWindow(QMainWindow):
             case ev.ChooseLinks():
                 self._queue_question(None, lambda: ChooseLinksDialog(self.control, event))
             case ev.DownloadRemoved():
+                if shown := self.progress.get(event.download_id):
+                    shown.close()
                 self._drop_questions(event.download_id)
             case ev.FinishCountdown():
                 self._show_countdown(event)

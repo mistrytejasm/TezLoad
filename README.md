@@ -2,6 +2,8 @@
 
 A free download manager for Windows, with an extension for Chrome and Brave.
 
+**Made by TejasH MistrY** ([mistrytejasm](https://github.com/mistrytejasm) on GitHub)
+
 ![The main window of TezLoad with sample downloads](docs/images/main.png)
 
 **Contents:**
@@ -21,7 +23,9 @@ A free download manager for Windows, with an extension for Chrome and Brave.
 [14 Uninstall](#14-uninstall) ·
 [15 Problems](#15-common-problems) ·
 [16 Developers](#16-for-developers) ·
-[17 Limits](#17-known-limits-and-what-is-not-tested)
+[17 Limits](#17-known-limits-and-what-is-not-tested) ·
+[18 Report a problem](#18-report-a-problem) ·
+[19 Send a fix](#19-send-a-fix)
 
 ## 1. What TezLoad is
 
@@ -30,6 +34,7 @@ continue a stopped download. It has no ads and no tracking, and it sends nothing
 
 **What it can do**
 - Download one file with up to 32 connections. Pause it, and resume it later.
+- Show each download in its own window, with its speed, time left and parts.
 - Continue after a crash, a lost connection or a restart of the PC.
 - Take over downloads from the browser.
 - Download videos in the quality you choose, or only their sound.
@@ -61,6 +66,15 @@ what you are allowed to download.
         Downloads\TezLoad\Documents, Music, Video, ...
 ```
 
+**New here?** Do these four things. It takes about five minutes.
+1. [Install TezLoad](#3-install-tezload).
+2. Add the extension in [Chrome](#4-add-the-extension-in-chrome) or [Brave](#5-add-the-extension-in-brave).
+3. [Check that both are connected](#6-check-that-the-extension-is-connected).
+4. [Download your first file](#7-your-first-download).
+
+Something does not work? See [Common problems](#15-common-problems), or
+[tell us](#18-report-a-problem).
+
 ## 2. What your laptop needs
 
 - Windows 10 (version 1809 or newer) or Windows 11, 64-bit.
@@ -70,10 +84,9 @@ what you are allowed to download.
 
 ## 3. Install TezLoad
 
-The installer is this file:
-`D:\AI_Projects\Tezload\dist\TezLoad-Setup.exe`
-
-1. Double-click `TezLoad-Setup.exe`.
+1. Open the [Releases page](https://github.com/mistrytejasm/TezLoad/releases), download `TezLoad-Setup.exe` from the newest
+   version, and double-click it. If no version is there yet, you can
+   [build the installer yourself](#16-for-developers).
 2. Windows may show a blue window: **"Windows protected your PC"**. This is SmartScreen. It appears
    because the installer has no paid signature. If you got the file from this project, click
    **More info**, then **Run anyway**. If you got it from somewhere else, do not run it.
@@ -132,8 +145,14 @@ If it is not connected, see [Common problems](#15-common-problems).
 1. Click a download on any web page.
    *You should see* the window "Download from the browser" with the name and size.
 2. Change the name or folder if you want. Press **Download now**.
-   *You should see* the file in the list, with its progress and speed.
-3. When the status is **Finished**, double-click the file to open it.
+   *You should see* a window for this download, with its progress, speed, time left and parts.
+3. You can pause or cancel there. Closing the window does not stop the download.
+4. At the end, press **Open file** or **Show in folder** in the same window.
+
+![The window of one download](docs/images/progress.png)
+
+To see the window again, choose the download in the list and press **Ctrl+I**. If you do not want
+these windows, turn them off in **Tools > Settings > Downloads**.
 
 ![A download from the browser](docs/images/from-browser.png)
 
@@ -171,6 +190,11 @@ TezLoad saves its position every second. After a crash or a power cut, start Tez
   first checks that it is the same file.
 - **"The file changed"**: the server has another version now. TezLoad never mixes two versions, so
   you choose: restart from zero or remove.
+
+**Clear the list:** choose downloads and press **Del**, or use **Downloads > Remove all**
+(Ctrl+Shift+Del) for everything that the list shows. TezLoad asks first. Your files stay on the disk,
+unless you check **Also delete the finished files from the disk**. Files deleted that way do not go
+to the Recycle Bin.
 
 ## 9. Download a video and choose the quality
 
@@ -258,6 +282,7 @@ Open them with **Tools > Settings** (Ctrl+,).
 | Downloads | Download folder | Where files go. TezLoad makes folders such as Music in it | `Downloads\TezLoad` |
 | Downloads | Connections for each file | 1 to 32. More is not always faster | 8 |
 | Downloads | Speed limit for everything | 0 means no limit | No limit |
+| Downloads | Show a progress window when I start a download | One window for each download that you start. Queues and long lists open none | On |
 | Downloads | Scan finished files with Microsoft Defender | Shows the result. Never deletes a file | Off |
 | Browser | Take over downloads from the browser | Off: the browser downloads everything itself | On |
 | Browser | Ask me before each download from the browser | Off: they start at once | On |
@@ -391,3 +416,47 @@ in [manual tests](docs/MANUAL_TESTS.md).
 
 TezLoad includes other free programs. Their licences are in `THIRD_PARTY_NOTICES.txt` in the
 installation folder.
+
+## 18. Report a problem
+
+Did you find a mistake, or is something hard to understand? Please tell us. Every report helps.
+
+1. Look at [Common problems](#15-common-problems) first. For videos, update `yt-dlp` (section 13).
+2. Look at the [list of issues](https://github.com/mistrytejasm/TezLoad/issues). Maybe somebody has written about it already.
+3. Press [New issue](https://github.com/mistrytejasm/TezLoad/issues/new/choose) and fill in the form:
+   what you did, what you expected, and what happened. You need a free GitHub account.
+
+Add the version of TezLoad (**Help > About TezLoad**), your Windows version and your browser. A
+screenshot helps a lot.
+
+**Do not post** passwords, cookies, or private links. Issues can be read by other people. Hide such
+things in screenshots too.
+
+## 19. Send a fix
+
+You can also repair something yourself. TejasH MistrY reviews every fix before it becomes part of TezLoad.
+
+```
+  fork on GitHub --> clone --> new branch --> change + test --> push --> pull request
+                                                                             |
+                                                                      review by TejasH
+                                                                       |             |
+                                                                   questions       merged
+```
+
+1. For anything bigger than a small fix, write an [issue](https://github.com/mistrytejasm/TezLoad/issues) first, so
+   that nobody does the work twice.
+2. Press **Fork** on GitHub. Then get your copy and make a branch:
+   ```bash
+   git clone https://github.com/YOUR-NAME/TezLoad.git
+   cd TezLoad
+   git switch -c fix-short-name
+   ```
+3. Prepare the project as in [section 16](#16-for-developers).
+4. Change only what the fix needs, and add a test that fails without it.
+5. Run the checks of section 16. All of them must pass.
+6. Push the branch and open a **pull request** to the branch `dev`. Say what was wrong, why, and how
+   you tested it.
+
+Some rules: no way around copy protection, paywalls or logins; no tracking; and never write passwords,
+cookies or full links to a log. Send only work that you wrote yourself.

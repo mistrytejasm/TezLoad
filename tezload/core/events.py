@@ -81,6 +81,13 @@ class LinkChecked:
 
 
 @dataclass(frozen=True, slots=True)
+class BrowserDownloadStarted:
+    """It started at once, because the user does not want to be asked first."""
+
+    download_id: int
+
+
+@dataclass(frozen=True, slots=True)
 class ChooseLinks:
     """The browser sent many links. The UI shows the list; nothing is added yet."""
 
@@ -172,6 +179,7 @@ Event = (
     | DownloadChanged
     | ConfirmDownload
     | LinkChecked
+    | BrowserDownloadStarted
     | ChooseLinks
     | QueueStateChanged
     | ListsChanged

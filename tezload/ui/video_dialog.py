@@ -450,9 +450,14 @@ class VideoDialog(Dialog):
             entries,
             start_now,
             self.name.text().strip(),
-            then=lambda _: self.accept(),
+            then=lambda ids: self._sent(ids, start_now),
             fail=self._send_failed,
         )
+
+    def _sent(self, ids: list[int], start_now: bool) -> None:
+        self.accept()
+        if start_now and ids:  # of a playlist, only the first one starts now
+            self.control.started.emit(ids[0])
 
     def _send_failed(self, err: BaseException) -> None:
         self._enable()

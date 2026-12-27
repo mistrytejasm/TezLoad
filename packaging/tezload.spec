@@ -20,7 +20,7 @@ sys.path[:0] = [str(ROOT), str(HERE)]
 
 import bundle_rules  # noqa: E402
 
-from tezload.branding import APP_NAME, APP_VERSION  # noqa: E402
+from tezload.branding import APP_NAME, APP_VERSION, AUTHOR, COPYRIGHT  # noqa: E402
 
 ICON = str(ROOT / "tezload" / "ui" / "icons" / "tezload.ico")
 UI = ROOT / "tezload" / "ui"
@@ -29,9 +29,11 @@ UI = ROOT / "tezload" / "ui"
 def version_info(file_name, description):
     numbers = bundle_rules.version_tuple(APP_VERSION)
     texts = {
+        "CompanyName": AUTHOR,
         "FileDescription": description,
         "FileVersion": APP_VERSION,
         "InternalName": Path(file_name).stem,
+        "LegalCopyright": COPYRIGHT,
         "OriginalFilename": file_name,
         "ProductName": APP_NAME,
         "ProductVersion": APP_VERSION,

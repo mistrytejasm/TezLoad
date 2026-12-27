@@ -56,6 +56,7 @@ class AddDialog(Dialog):
         self._checked_url = ""
         self._name_edited = self._folder_edited = self._category_edited = False
         self.answered = False  # confirm mode: the engine got its answer
+        self._starts: int | None = None  # the download that begins with the answer
         self.quiet = False  # confirm mode: close without refusing
         self.setMinimumWidth(620)
         self._build()
@@ -383,6 +384,8 @@ class AddDialog(Dialog):
             elif answer is OnDuplicate.SKIP:
                 self.reject()
             else:
+                if answer is OnDuplicate.RESUME:
+                    self._starts = found.download_id
                 self._send(item, start_now, answer)
 
         ask_duplicate(self, item.file_name, found, chosen)
@@ -406,7 +409,14 @@ class AddDialog(Dialog):
             args = ("confirm", item, start_now, on_duplicate)
         else:
             args = ("add", item, RequestContext(credentials=login), start_now, on_duplicate)
-        self.ask(*args, then=self._sent, fail=self._send_failed)
+        self.ask(*args, then=lambda new: self._started(new, start_now), fail=self._send_failed)
+
+    def _started(self, new: int | None, start_now: bool) -> None:
+        """`new` is the ID of an added download. One from the browser is known already."""
+        item_id = self._starts or (self.item.id if self.item else new)
+        self._sent(new)
+        if start_now and item_id is not None:
+            self.control.started.emit(item_id)
 
     def _sent(self, _result) -> None:
         self.answered = True

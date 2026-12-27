@@ -29,6 +29,7 @@ def draw(scale: str) -> None:
     from tezload.ui.questions import ask_duplicate, ask_remove
     from tezload.ui.queues_dialog import FinishDialog
     from tezload.ui.video_dialog import VideoDialog
+    from tezload.ui.widgets import Question
 
     def wait(milliseconds: int) -> None:
         """Not QTest.qWait: that one does not let the other threads work."""
@@ -139,6 +140,13 @@ def draw(scale: str) -> None:
         window.do_shortcuts()
         save(window.dialogs["shortcuts"], "shortcuts")
         close(window.dialogs["shortcuts"])
+        window.show_progress(1)
+        save(window.progress[1], "progress")
+        close(window.progress[1])
+        window.do_remove_all()
+        question = next(q for q in window.findChildren(Question) if q.isVisible())
+        save(question, "remove-all")
+        close(question)
         question = ask_remove(control, [control.model.get(2).item], window)
         save(question, "remove")
         close(question)

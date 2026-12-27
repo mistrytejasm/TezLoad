@@ -64,11 +64,18 @@ def ask_file_changed(control: Controller, item: Download, parent: QWidget | None
     return question
 
 
-def ask_remove(control: Controller, items: list[Download], parent: QWidget) -> Question:
+def ask_remove(
+    control: Controller, items: list[Download], parent: QWidget, everything: bool = False
+) -> Question:
     """Deleting files is a second, separate choice, and it is never on by default."""
-    finished = any(item.status is Status.COMPLETED for item in items)
+    finished = sum(item.status is Status.COMPLETED for item in items)
     unfinished = any(item.status is not Status.COMPLETED for item in items)
     text = tr("remove.one") if len(items) == 1 else tr("remove.many", count=len(items))
+    if everything:
+        text = tr("remove.all", count=len(items))
+    box = tr("remove.delete_file")
+    if len(items) > 1:
+        box = tr("remove.delete_files", count=finished)
     # The full place, because an imported list can name any file on this PC.
     lines = [
         full_path(item) if item.status is Status.COMPLETED else shown_name(item)
@@ -83,13 +90,13 @@ def ask_remove(control: Controller, items: list[Download], parent: QWidget) -> Q
         text,
         [("cancel", tr("button.cancel"), ""), ("remove", tr("remove.button"), "danger")],
         parent,
-        check=tr("remove.delete_file") if finished else "",
+        check=box if finished else "",
         details=details,
     )
 
     def answer(key: str, delete: bool) -> None:
         if key == "remove":
-            control.remove([item.id for item in items], delete and finished)
+            control.remove([item.id for item in items], delete and finished > 0)
 
     question.answered.connect(answer)
     question.setWindowModality(Qt.WindowModality.WindowModal)

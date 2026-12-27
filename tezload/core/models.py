@@ -170,6 +170,7 @@ class Settings:
     scan_after_download: bool = False
     capture_enabled: bool = True  # downloads from the browser
     confirm_browser_downloads: bool = True  # show the "Add download" dialog for them
+    show_progress: bool = True  # a window for each download that the user starts
     wizard_done: bool = False
 
     @classmethod

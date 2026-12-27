@@ -47,6 +47,7 @@ More problems and answers: [README, section 15](../README.md#15-common-problems)
 | Ctrl+U | Queues and schedule | Del | Remove |
 | Ctrl+O | Open file | Alt+Up, Alt+Down | Move in the queue |
 | Ctrl+Shift+O | Show in folder | Ctrl+F | Search |
+| Ctrl+I | Window of one download | Ctrl+Shift+Del | Remove all |
 | Ctrl+Shift+L | Speed limit for everything | F1 | All shortcuts |
 
 ## Your data

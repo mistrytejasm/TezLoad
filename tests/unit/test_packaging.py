@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-from tezload.branding import APP_VERSION, EXTENSION_ID, HOST_NAME
+from tezload.branding import APP_VERSION, AUTHOR, EXTENSION_ID, HOST_NAME
 from tezload.ipc import registration
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -295,6 +295,8 @@ def test_test_mode_changes_every_real_place():
 def test_compiler_gets_names_and_version_from_the_app():
     command = build.compiler_command(Path("ISCC.exe"), test_root=None)
     assert f"/DAppVersion={APP_VERSION}" in command
+    assert f"/DAuthor={AUTHOR}" in command
+    assert AUTHOR in (ROOT / "pyproject.toml").read_text("utf-8")
     assert f"/DHostName={HOST_NAME}" in command
     assert not any("TestRoot" in part for part in command)
     command = build.compiler_command(Path("ISCC.exe"), test_root=Path("C:/x"))

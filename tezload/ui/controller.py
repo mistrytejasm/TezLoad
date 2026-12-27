@@ -35,6 +35,7 @@ class Controller(QObject):
     asked = Signal(object)  # an event that needs an answer or a message from a window
     status_changed = Signal(object, object)  # Row, old status
     network_changed = Signal(float)  # bytes per second, the whole PC
+    started = Signal(int)  # the user has just started this download
     video_wanted = Signal(str)  # the user wants the video of this page
 
     def __init__(self, bridge: Bridge):

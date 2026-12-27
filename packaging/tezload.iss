@@ -35,6 +35,10 @@ AppName={#AppName}
 AppVersion={#AppVersion}
 AppVerName={#AppName} {#AppVersion}
 VersionInfoVersion={#AppVersion}
+AppPublisher={#Author}
+AppPublisherURL={#HomePage}
+AppSupportURL={#HomePage}/issues
+AppCopyright={#Copyright}
 PrivilegesRequired=lowest
 DefaultDirName={#AppDir}
 DisableProgramGroupPage=yes
@@ -52,6 +56,10 @@ SolidCompression=yes
 SetupMutex={#SetupName}
 ; helpers.iss closes the app itself: Windows would not wait until the app has saved everything.
 CloseApplications=no
+
+[Messages]
+; Shown at the bottom of every page of the installer.
+BeveledLabel={#AppName} by {#Author}
 
 [Tasks]
 Name: desktopicon; Description: "{cm:CreateDesktopIcon}"; Flags: unchecked

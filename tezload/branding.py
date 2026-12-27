@@ -3,6 +3,9 @@
 APP_NAME = "TezLoad"
 APP_ID = "tezload"
 APP_VERSION = "0.1.0"
+AUTHOR = "TejasH MistrY"  # shown in the installer, in Windows and under Help > About
+COPYRIGHT = f"Copyright (c) 2026 {AUTHOR}"
+HOME_PAGE = "https://github.com/mistrytejasm/TezLoad"
 HOST_NAME = "com.tezload.host"
 PART_SUFFIX = ".tezpart"
 

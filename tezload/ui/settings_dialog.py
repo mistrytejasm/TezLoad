@@ -151,6 +151,7 @@ class SettingsDialog(Dialog):
         self.limit = add_field(fields, tr("settings.limit"), limit_box(now.speed_limit))
         layout.addLayout(fields)
         layout.addWidget(label(tr("settings.connections_help"), "muted"))
+        self.show_progress = self._check(layout, "settings.show_progress", now.show_progress)
         self.scan = self._check(
             layout, "settings.scan", now.scan_after_download, "settings.scan_help"
         )
@@ -392,6 +393,7 @@ class SettingsDialog(Dialog):
             watch_clipboard=self.watch_clipboard.isChecked(),
             scan_after_download=self.scan.isChecked(),
             capture_enabled=self.capture.isChecked(),
+            show_progress=self.show_progress.isChecked(),
             confirm_browser_downloads=self.confirm_browser.isChecked(),
         )
         self.clear_error()

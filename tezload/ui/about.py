@@ -4,7 +4,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QAction, QKeySequence
 from PySide6.QtWidgets import QGridLayout, QLabel, QScrollArea, QVBoxLayout, QWidget
 
-from tezload.branding import APP_NAME, APP_VERSION
+from tezload.branding import APP_NAME, APP_VERSION, AUTHOR, COPYRIGHT, HOME_PAGE
 from tezload.ui import art
 from tezload.ui.i18n import tr
 from tezload.ui.widgets import Dialog, button, label, row
@@ -33,10 +33,15 @@ class AboutDialog(Dialog):
         words = QVBoxLayout()
         words.addWidget(label(APP_NAME, "title"))
         words.addWidget(label(tr("about.version", version=APP_VERSION), "muted"))
+        words.addWidget(label(tr("about.author", name=AUTHOR)))
         top = row(picture, words, stretch=1)
         top.setSpacing(16)
         self.body.addLayout(top)
         self.body.addWidget(label(tr("about.text")))
+        home = label(tr("about.report", url=HOME_PAGE))
+        home.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        self.body.addWidget(home)
+        self.body.addWidget(label(COPYRIGHT, "muted"))
         self.body.addWidget(label(tr("about.licences"), "heading"))
         grid = QGridLayout()
         grid.setHorizontalSpacing(24)
