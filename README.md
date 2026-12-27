@@ -374,7 +374,7 @@ in [manual tests](docs/MANUAL_TESTS.md).
 - The icon next to the clock, Windows messages, and a real sleep or shutdown.
 - Installing on a new Windows user account. Installing on one laptop worked.
 - Uninstalling while TezLoad is running, and deleting the settings during it. A normal uninstall worked.
-- Video qualities above 432p. The way is the same, but only smaller test videos were used.
+- Video qualities above 1080p. They are listed, but no such file was downloaded in a test.
 - Losing the Wi-Fi and closing the lid on a real laptop.
 
 **Known limits**

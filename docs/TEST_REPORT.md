@@ -13,7 +13,7 @@
 | Update over the running app | PASS | Silent run, exit code 0, the app closed by itself. The list and the start with Windows stayed |
 | Large file from the internet | PASS | Ubuntu, 371 MB over 7 to 8 connections, SHA-256 matches the list of Ubuntu |
 | File speed and network speed | PASS | Five readings during that download: "Whole network" was at most 0.2 MB/s away from the counter of Windows |
-| Video from the browser (YouTube) | PASS | Chromium with the installed extension and app. The list was complete 11 seconds after the look-up started, before any click: 40 with sound, 39 without, 17 audio. The app asked first, then saved 144p with sound (ffprobe) |
+| Video from the browser (YouTube) | PASS | Chromium with the installed extension and app. The list was complete 11 seconds after the look-up started, before any click: 40 with sound, 39 without, 17 audio. The app asked first, then saved 144p and 1080p60 (159 MB) with sound (ffprobe) |
 | Uninstall | PASS | With the separate test installer (same script, own ID and folders). Program, tools, browser entries and startup entry are gone; settings, a finished and an unfinished download stay |
 | Uninstall while TezLoad runs, or with the answer "Yes" | NOT TESTED | The test was silent and the app was closed |
 | New Windows user account | NOT TESTED | Needs a second account |
@@ -53,7 +53,7 @@ What a person must check is in [MANUAL_TESTS.md](MANUAL_TESTS.md).
 | C8 | Bypass key | PASS | Alt+click keeps the download in the browser (tests/extension, worker.test.mjs) |
 | C9 | Private windows | NOT TESTED | Nothing is written to the database, exports or logs (test_engine_service.py, worker.test.mjs). A real private window must be checked by hand |
 | D1 | List all qualities | PASS | HLS and DASH lists match exactly (test_media.py); YouTube (tests/live) |
-| D2 | Video quality | PASS | 144p, 288p, 432p checked with ffprobe (test_media.py); 144p from YouTube (tests/live). Higher than 432p: NOT TESTED |
+| D2 | Video quality | PASS | 144p, 288p, 432p checked with ffprobe (test_media.py); 144p from YouTube (tests/live); 1080p60 AV1 from YouTube with the installed app. 1440p and higher: NOT TESTED |
 | D3 | Join video and audio | PASS | Both streams in the result (test_media.py, tests/e2e) |
 | D4 | Audio only | PASS | Original M4A and Opus; MP3, M4A, FLAC, WAV; codec checked with ffprobe (test_media.py) |
 | D5 | Subtitles, thumbnail, tags | PASS | Present in the result (test_media.py). WAV files cannot hold a picture |
