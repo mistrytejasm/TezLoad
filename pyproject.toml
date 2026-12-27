@@ -3,6 +3,8 @@ name = "tezload"
 version = "0.1.0"
 description = "A free download manager for Windows with a Chrome and Brave extension"
 authors = [{ name = "TejasH MistrY" }]
+license = "LicenseRef-PolyForm-Noncommercial-1.0.0"
+license-files = ["LICENSE"]
 requires-python = ">=3.12"
 dependencies = ["PySide6-Essentials>=6.8", "httpx[socks]>=0.28", "keyring>=25"]
 
@@ -10,7 +12,7 @@ dependencies = ["PySide6-Essentials>=6.8", "httpx[socks]>=0.28", "keyring>=25"]
 dev = ["pytest", "pytest-qt", "pytest-asyncio", "hypothesis", "ruff", "playwright", "pyinstaller"]
 
 [build-system]
-requires = ["setuptools>=75"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]

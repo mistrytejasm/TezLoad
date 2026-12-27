@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-from tezload.branding import APP_VERSION, AUTHOR, EXTENSION_ID, HOST_NAME
+from tezload.branding import APP_VERSION, AUTHOR, COPYRIGHT, EXTENSION_ID, HOST_NAME
 from tezload.ipc import registration
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -290,6 +290,13 @@ def test_test_mode_changes_every_real_place():
     for real in ("{localappdata}", "{autoprograms}", "{autodesktop}"):
         assert real not in test
         assert real not in SCRIPT.replace(normal, "")
+
+
+def test_the_licence_and_the_author_are_shown_and_installed():
+    assert (ROOT / "LICENSE").read_text("utf-8").startswith(f"Required Notice: {COPYRIGHT}")
+    script = (ROOT / "packaging" / "tezload.iss").read_text("utf-8")
+    assert "LicenseFile=..\\LICENSE" in script
+    assert 'Source: "..\\LICENSE"; DestDir: "{app}"' in script
 
 
 def test_compiler_gets_names_and_version_from_the_app():

@@ -10,6 +10,7 @@ from tezload.ui.i18n import tr
 from tezload.ui.widgets import Dialog, button, label, row
 
 LICENCES = (
+    (APP_NAME, "PolyForm Noncommercial 1.0.0"),
     ("Python", "PSF License"),
     ("Qt, PySide6", "LGPL v3"),
     ("httpx, httpcore", "BSD 3-Clause"),

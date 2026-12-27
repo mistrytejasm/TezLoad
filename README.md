@@ -25,7 +25,8 @@ A free download manager for Windows, with an extension for Chrome and Brave.
 [16 Developers](#16-for-developers) ·
 [17 Limits](#17-known-limits-and-what-is-not-tested) ·
 [18 Report a problem](#18-report-a-problem) ·
-[19 Send a fix](#19-send-a-fix)
+[19 Send a fix](#19-send-a-fix) ·
+[20 Licence and legal](#20-licence-privacy-and-legal-use)
 
 ## 1. What TezLoad is
 
@@ -90,7 +91,7 @@ Something does not work? See [Common problems](#15-common-problems), or
 2. Windows may show a blue window: **"Windows protected your PC"**. This is SmartScreen. It appears
    because the installer has no paid signature. If you got the file from this project, click
    **More info**, then **Run anyway**. If you got it from somewhere else, do not run it.
-3. Click **Next**, and then **Install**.
+3. Read the licence and accept it. Click **Next**, and then **Install**.
    *You should see* a progress bar. It takes about a minute.
 4. Leave **Launch TezLoad** checked and click **Finish**.
    *You should see* the window "Welcome to TezLoad".
@@ -414,9 +415,6 @@ in [manual tests](docs/MANUAL_TESTS.md).
 - FTP does not work through a proxy, and HTTP Digest logins are not supported.
 - Hindi and Gujarati texts have not been checked by a native speaker yet.
 
-TezLoad includes other free programs. Their licences are in `THIRD_PARTY_NOTICES.txt` in the
-installation folder.
-
 ## 18. Report a problem
 
 Did you find a mistake, or is something hard to understand? Please tell us. Every report helps.
@@ -460,3 +458,36 @@ You can also repair something yourself. TejasH MistrY reviews every fix before i
 
 Some rules: no way around copy protection, paywalls or logins; no tracking; and never write passwords,
 cookies or full links to a log. Send only work that you wrote yourself.
+Please read [CONTRIBUTING.md](CONTRIBUTING.md) first: it says which rights you give for your change.
+
+## 20. Licence, privacy and legal use
+
+**Licence.** Copyright (c) 2026 TejasH MistrY. TezLoad is under the
+[PolyForm Noncommercial License 1.0.0](LICENSE). In short:
+
+| | |
+|---|---|
+| Use it at home, for study or for a hobby | Yes, free |
+| Read the code, change it, and share it for free with this licence and the author's name | Yes |
+| Sell it, or use it in a business | No. Ask the author first |
+| Warranty | None. You use it at your own risk |
+
+The text in [LICENSE](LICENSE) is what counts. The source is open to read, but this is not an "open
+source" licence, because it does not allow commercial use.
+
+**Other programs.** TezLoad includes Qt, Python, yt-dlp, Deno, ffmpeg and others. They belong to their
+authors and keep their own licences, and the rules above do not limit those. All texts and links to the
+source code are in `THIRD_PARTY_NOTICES.txt` in the installation folder.
+
+**Privacy.** TezLoad collects nothing about you. See [PRIVACY.md](PRIVACY.md).
+
+**Use it legally.** You are responsible for what you download.
+- Download your own files, free and openly licensed works, and what the owner or the law allows.
+- Many websites, including big video sites, forbid downloading in their terms, even when the video is
+  free to watch. Respect these terms.
+- "Fair use" and similar rules are different in each country and depend on the case. They do not make
+  every download legal.
+- TezLoad does not break copy protection (DRM), paywalls or logins, and must not be used for that.
+
+TezLoad is an independent project. It is not connected with Google, Chrome, Brave, Microsoft or any
+website. Their names belong to their owners. This section is information, not legal advice.

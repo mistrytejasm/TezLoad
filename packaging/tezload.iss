@@ -39,6 +39,7 @@ AppPublisher={#Author}
 AppPublisherURL={#HomePage}
 AppSupportURL={#HomePage}/issues
 AppCopyright={#Copyright}
+LicenseFile=..\LICENSE
 PrivilegesRequired=lowest
 DefaultDirName={#AppDir}
 DisableProgramGroupPage=yes
@@ -77,6 +78,7 @@ Source: "{#BuildDir}\{#HostName}.json"; Flags: dontcopy
 Source: "{#BuildDir}\app\TezLoad\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs
 Source: "{#BuildDir}\extension\*"; DestDir: "{app}\extension"; Flags: ignoreversion recursesubdirs
 Source: "{#BuildDir}\THIRD_PARTY_NOTICES.txt"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversion
 ; Only the supplied copies. A tool that the user has updated is in a folder of its own, and active.json
 ; names it (see tezload/media/tools.py), so an upgrade never replaces it.
 Source: "{#BuildDir}\tools\*"; DestDir: "{#DataDir}\tools"; Flags: ignoreversion

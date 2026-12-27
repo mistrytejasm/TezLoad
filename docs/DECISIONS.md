@@ -21,7 +21,7 @@ Checked on 2026-12-27.
   the right domains, which also stops cookies from leaking to other sites.
 
 ## Choices
-1. **Project folder** is `D:\AI_Projects\Tezload`. The package is still named `tezload`.
+1. **Project folder** is `Tezload`. The package is still named `tezload`.
 2. **Python 3.12** in `.venv`. The machine's default `py` is 3.14, so always use the `.venv` path.
 3. **PySide6-Essentials** instead of full PySide6: smaller, and has all the Qt modules we need.
 4. **Test server** uses only the standard library, so it does not share bugs with httpx.
