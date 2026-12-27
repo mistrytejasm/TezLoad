@@ -2,6 +2,9 @@
 
 `PASS` is written only after the test was run and seen to pass.
 
+Not in this table: installing and uninstalling is NOT TESTED, because it needs permission first.
+What a person must check is in [MANUAL_TESTS.md](MANUAL_TESTS.md).
+
 | ID | Feature | Result | Evidence |
 |---|---|---|---|
 | A1 | Multi-connection download | PASS | 200 MB, 8 connections at once, SHA-256 matches (tests/integration/test_http.py) |
@@ -15,41 +18,41 @@
 | A9 | Speed limit | PASS | Global, single and shared limits, all within 10% (tests/integration/test_http.py) |
 | A10 | FTP, proxy, site logins | PASS | FTP resume and login (test_ftp.py); HTTP and SOCKS5 proxy, site logins (test_http.py). FTPS with resume and certificate check (test_ftp.py). Local servers only |
 | A11 | Checksum | PASS | MD5 and SHA-256, right and wrong (tests/integration/test_http.py) |
-| B1 | Categories | NOT TESTED | Not built yet |
-| B2 | Queues | NOT TESTED | Not built yet |
-| B3 | Scheduler | NOT TESTED | Not built yet |
-| B4 | When finished | NOT TESTED | Not built yet |
-| B5 | Batch download | NOT TESTED | Not built yet |
-| B6 | Duplicates | NOT TESTED | Not built yet |
-| B7 | Search, sort, history | NOT TESTED | Not built yet |
-| B8 | Import and export | NOT TESTED | Not built yet |
-| C1 | Catch downloads | NOT TESTED | Not built yet |
-| C2 | Right-click menu | NOT TESTED | Not built yet |
-| C3 | Download all links | NOT TESTED | Not built yet |
-| C4 | Selected links | NOT TESTED | Not built yet |
-| C5 | Floating video button | NOT TESTED | Not built yet |
-| C6 | Media detection | NOT TESTED | Not built yet |
-| C7 | Site and type rules | NOT TESTED | Not built yet |
-| C8 | Bypass key | NOT TESTED | Not built yet |
-| C9 | Private windows | NOT TESTED | Not built yet |
-| D1 | List all qualities | NOT TESTED | Not built yet |
-| D2 | Video quality | NOT TESTED | Not built yet |
-| D3 | Join video and audio | NOT TESTED | Not built yet |
-| D4 | Audio only | NOT TESTED | Not built yet |
-| D5 | Subtitles, thumbnail, tags | NOT TESTED | Not built yet |
-| D6 | Playlists | NOT TESTED | Not built yet |
-| D7 | Tool updates | NOT TESTED | Not built yet |
-| D8 | Protected video | NOT TESTED | Not built yet |
-| E1 | Main window: list, category sidebar, toolbar, details panel with live segment view and speed graph | NOT TESTED | Not built yet |
-| E2 | Add URL dialog: name, size, folder, category, "start now" or "later" | NOT TESTED | Not built yet |
-| E3 | System tray, notifications, start with Windows (off by default), single instance | NOT TESTED | Not built yet |
-| E4 | Clipboard watching (off by default) | NOT TESTED | Not built yet |
-| E5 | Light, dark and system theme; correct at 100% to 200% scaling | NOT TESTED | Not built yet |
-| E6 | Languages: English, Hindi, Gujarati, in translation files | NOT TESTED | Not built yet |
-| E7 | Website grabber: start URL, depth, file types, same-site rule, delay, respects `robots.txt`, stop button | NOT TESTED | Not built yet |
-| E8 | Virus scan after download with Microsoft Defender (optional) | NOT TESTED | Not built yet |
-| E9 | First-run wizard: folder, theme, extension setup with a live "Connected" check | NOT TESTED | Not built yet |
-| E10 | Keyboard use and screen reader names | NOT TESTED | Not built yet |
+| B1 | Categories | PASS | .zip, .pdf, .mp3, .mp4, .exe and own categories go to the right folders (test_engine_service.py, test_organising.py) |
+| B2 | Queues | PASS | Limit and order respected, stop and continue (test_engine_service.py); order changed by drop (test_model.py). Dragging with a real mouse: by hand |
+| B3 | Scheduler | PASS | Weekly, over midnight and one-time, with a fake clock (test_organising.py) |
+| B4 | When finished | PASS | 60 second countdown, cancel, waits for other downloads; the PC command is replaced in tests (test_engine_service.py). A real shutdown or sleep: by hand |
+| B5 | Batch download | PASS | Patterns, pasted text, text files, preview (test_patterns.py, test_dialogs.py); 1000 links (test_engine_service.py) |
+| B6 | Duplicates | PASS | Keep both, replace, continue, skip (test_engine_service.py, test_dialogs.py) |
+| B7 | Search, sort, history | PASS | Name, status, category, date; 5000 rows load in 19 ms, sort in 10 ms (test_model.py) |
+| B8 | Import and export | PASS | Round trip without passwords and cookies; a list cannot choose foreign folders (test_engine_service.py) |
+| C1 | Catch downloads | PASS | Real Chromium, extension, host and app; app closed; catching off; crash and resume (tests/e2e). Real Chrome and Brave: NOT TESTED |
+| C2 | Right-click menu | NOT TESTED | The code passes with a stand-in browser (worker.test.mjs). The real menu must be checked by hand |
+| C3 | Download all links | PASS | 501 links on a page (tests/extension), and 3 links to finished files (tests/e2e), in real Chromium |
+| C4 | Selected links | NOT TESTED | The collecting code passes in tests (links.test.mjs). The real menu must be checked by hand |
+| C5 | Floating video button | PASS | Page with two videos, moving, keyboard, hiding for a site, in real Chromium (tests/extension) |
+| C6 | Media detection | PASS | HLS, DASH and files are found from their answers, in real Chromium (tests/extension) |
+| C7 | Site and type rules | PASS | Allowed and blocked sites, types, minimum size (rules.test.mjs, tests/extension) |
+| C8 | Bypass key | PASS | Alt+click keeps the download in the browser (tests/extension, worker.test.mjs) |
+| C9 | Private windows | NOT TESTED | Nothing is written to the database, exports or logs (test_engine_service.py, worker.test.mjs). A real private window must be checked by hand |
+| D1 | List all qualities | PASS | HLS and DASH lists match exactly (test_media.py); YouTube (tests/live) |
+| D2 | Video quality | PASS | 144p, 288p, 432p checked with ffprobe (test_media.py); 144p from YouTube (tests/live). Higher than 432p: NOT TESTED |
+| D3 | Join video and audio | PASS | Both streams in the result (test_media.py, tests/e2e) |
+| D4 | Audio only | PASS | Original M4A and Opus; MP3, M4A, FLAC, WAV; codec checked with ffprobe (test_media.py) |
+| D5 | Subtitles, thumbnail, tags | PASS | Present in the result (test_media.py). WAV files cannot hold a picture |
+| D6 | Playlists | PASS | 3 items, one fails, the others finish (test_media.py) |
+| D7 | Tool updates | PASS | Update, checksum, broken download, going back (test_updater.py). yt-dlp and Deno also from the real pages. ffmpeg updates are refused until its new project owner is approved |
+| D8 | Protected video | PASS | Refused with a clear text (test_media.py, worker.test.mjs) |
+| E1 | Main window: list, category sidebar, toolbar, details panel with live segment view and speed graph | PASS | 20 active downloads, longest gap 10 ms, 88 ms in an earlier run (test_main_window.py) |
+| E2 | Add URL dialog: name, size, folder, category, "start now" or "later" | PASS | From the dialog to a finished file with the real engine (test_real_engine.py, test_dialogs.py) |
+| E3 | System tray, notifications, start with Windows (off by default), single instance | NOT TESTED | Second start, tray code and the startup value pass in tests (test_application.py, test_organising.py). The real tray and notifications must be checked by hand |
+| E4 | Clipboard watching (off by default) | PASS | Offers only links to known file types, and only when switched on (test_main_window.py, test_patterns.py) |
+| E5 | Light, dark and system theme; correct at 100% to 200% scaling | PASS | Screenshots at 100% and 200%, light and dark, were looked at (tests/ui/screenshots.py). 125% to 175%: NOT TESTED |
+| E6 | Languages: English, Hindi, Gujarati, in translation files | PASS | No missing text, switch while running (test_i18n.py, test_main_window.py). A native speaker should still read Hindi and Gujarati |
+| E7 | Website grabber: start URL, depth, file types, same-site rule, delay, respects `robots.txt`, stop button | PASS | Depth, types, same site, robots.txt, delay, stop, on a local site (test_grabber.py) |
+| E8 | Virus scan after download with Microsoft Defender (optional) | PASS | Real Microsoft Defender with a harmless file; found, clean and missing results (test_engine_service.py) |
+| E9 | First-run wizard: folder, theme, extension setup with a live "Connected" check | PASS | All steps with a live "Connected" line (test_dialogs.py). On a real new installation: by hand |
+| E10 | Keyboard use and screen reader names | PASS | Every control has a name and can be reached with the keyboard (test_main_window.py). A real screen reader: NOT TESTED |
 
 ## Speed comparison (Phase 1)
 Run with `python -m tests.speed` on 2026-12-27. Server and engine were on the same PC, so this shows

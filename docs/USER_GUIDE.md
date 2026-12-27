@@ -1,0 +1,56 @@
+# User guide
+
+The [README](../README.md) shows every step with pictures. This page is the short version, with some
+extra tips.
+
+## Install
+1. Double-click `TezLoad-Setup.exe`. If Windows shows "Windows protected your PC", click **More
+   info**, then **Run anyway**. This appears because the installer has no paid signature. Do it only
+   with a file from this project.
+2. Click **Next**, **Install** and **Finish**.
+3. Follow the steps in the window "Welcome to TezLoad".
+
+## Add the extension in Chrome or Brave
+1. Open `chrome://extensions` or `brave://extensions`.
+2. Turn on **Developer mode**.
+3. Press **Load unpacked** and choose `%LOCALAPPDATA%\Programs\TezLoad\extension`.
+4. Press the TezLoad button in the browser. It must say **"Connected to TezLoad"**.
+
+## Private windows
+1. Open the extensions page and press **Details** on the TezLoad card.
+2. Turn on **Allow in Incognito** (Chrome) or **Allow in Private** (Brave).
+
+TezLoad does not save these downloads in its list, and forgets them when it closes. The finished files
+stay in your folder. An unfinished private download is deleted when TezLoad closes.
+
+## If something does not work
+
+| Problem | What to do |
+|---|---|
+| The extension is not connected | Start TezLoad. Then **Tools > Connect a browser > Repair browser connection**, and restart the browser |
+| The browser downloads by itself | Turn on **Catch downloads** in the extension. Is TezLoad running? |
+| A video does not work | **Tools > Settings > Video tools > Check for updates**, then **Update** next to `yt-dlp` |
+| The link has expired | Copy a new link from the website and press **Give a new link** |
+| A download is slow | Remove the speed limit, and try 4, 8 or 16 connections |
+| A question about a program file | TezLoad asks before it opens a program that has no internet mark. Open it only if you know where it comes from |
+
+More problems and answers: [README, section 15](../README.md#15-common-problems).
+
+## Keyboard shortcuts
+
+| Keys | Action | Keys | Action |
+|---|---|---|---|
+| Ctrl+N | Add link | Ctrl+R | Resume |
+| Ctrl+Shift+V | Get video | Ctrl+P | Pause |
+| Ctrl+B | Add many links | Space | Pause or resume |
+| Ctrl+G | Website grabber | Ctrl+Shift+R | Restart |
+| Ctrl+U | Queues and schedule | Del | Remove |
+| Ctrl+O | Open file | Alt+Up, Alt+Down | Move in the queue |
+| Ctrl+Shift+O | Show in folder | Ctrl+F | Search |
+| Ctrl+Shift+L | Speed limit for everything | F1 | All shortcuts |
+
+## Your data
+- TezLoad sends nothing about you to anyone. It only contacts the sites you download from, and the
+  official release pages when you check for updates of the video tools.
+- Settings and the list are in `%LOCALAPPDATA%\TezLoad`. Passwords are in Windows Credential Manager.
+- Logs contain no links, cookies or passwords.

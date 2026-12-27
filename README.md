@@ -1,31 +1,371 @@
 # TezLoad
 
-A free download manager for Windows 10 and 11, with a Chrome and Brave extension.
-It is original work, with no ads, tracking or DRM bypass.
+A free download manager for Windows, with an extension for Chrome and Brave.
 
-**Status: early development.** The download engine works from the command line. The window cannot
-download files yet.
-See [progress](docs/PROGRESS.md) and [test results](docs/TEST_REPORT.md).
+![The main window of TezLoad with sample downloads](docs/images/main.png)
 
-## Run from source
-Needs Python 3.12 and [uv](https://docs.astral.sh/uv/).
+**Contents:**
+[1 What it is](#1-what-tezload-is) ·
+[2 What you need](#2-what-your-laptop-needs) ·
+[3 Install](#3-install-tezload) ·
+[4 Chrome](#4-add-the-extension-in-chrome) ·
+[5 Brave](#5-add-the-extension-in-brave) ·
+[6 Check the connection](#6-check-that-the-extension-is-connected) ·
+[7 First download](#7-your-first-download) ·
+[8 Pause and resume](#8-pause-resume-and-recovery-after-a-crash) ·
+[9 Videos](#9-download-a-video-and-choose-the-quality) ·
+[10 Audio](#10-audio-only) ·
+[11 More tools](#11-queues-schedule-speed-limit-many-links-and-the-grabber) ·
+[12 Settings](#12-all-settings) ·
+[13 Updates](#13-update-tezload-and-the-video-tools) ·
+[14 Uninstall](#14-uninstall) ·
+[15 Problems](#15-common-problems) ·
+[16 Developers](#16-for-developers) ·
+[17 Limits](#17-known-limits-and-what-is-not-tested)
+
+## 1. What TezLoad is
+
+TezLoad downloads files, videos and music. It uses several connections for one file, and it can
+continue a stopped download. It has no ads and no tracking, and it sends nothing about you to anyone.
+
+**What it can do**
+- Download one file with up to 32 connections. Pause it, and resume it later.
+- Continue after a crash, a lost connection or a restart of the PC.
+- Take over downloads from the browser.
+- Download videos in the quality you choose, or only their sound.
+- Sort files into folders, use queues, and start downloads at a set time.
+- Limit the speed, add many links at once, and collect the files of a website.
+- English, Hindi and Gujarati. Light and dark look.
+
+**What it does not do:** it does not break copy protection (DRM), paywalls or logins. Download only
+what you are allowed to download.
+
+**How it works**
+```
+  You click a download                You paste a link
+  in Chrome or Brave                  into TezLoad
+         |                                  |
+         v                                  |
+  TezLoad extension                         |
+         |  (only inside your PC)           |
+         v                                  v
+  +------------------------ TezLoad ------------------------+
+  |  asks you: name, folder, start now or later             |
+  |                          |                              |
+  |            +-------------+-------------+                |
+  |            v                           v                |
+  |     normal file                 video or sound          |
+  |     several connections         picture + sound joined  |
+  +------------+---------------------------+----------------+
+               v                           v
+        Downloads\TezLoad\Documents, Music, Video, ...
+```
+
+## 2. What your laptop needs
+
+- Windows 10 (version 1809 or newer) or Windows 11, 64-bit.
+- About 400 MB of free space for TezLoad, and space for your downloads.
+- Chrome or Brave, if you want to catch downloads from the browser.
+- No admin rights. Python is not needed.
+
+## 3. Install TezLoad
+
+The installer is this file:
+`D:\AI_Projects\Tezload\dist\TezLoad-Setup.exe`
+
+1. Double-click `TezLoad-Setup.exe`.
+2. Windows may show a blue window: **"Windows protected your PC"**. This is SmartScreen. It appears
+   because the installer has no paid signature. If you got the file from this project, click
+   **More info**, then **Run anyway**. If you got it from somewhere else, do not run it.
+3. Click **Next**, and then **Install**.
+   *You should see* a progress bar. It takes about a minute.
+4. Leave **Launch TezLoad** checked and click **Finish**.
+   *You should see* the window "Welcome to TezLoad".
+5. Follow the few short steps: language and look, download folder, and browser.
+   *You should see* the empty main window at the end.
+
+TezLoad is installed only for your Windows user, in `%LOCALAPPDATA%\Programs\TezLoad`.
+
+## 4. Add the extension in Chrome
+
+Browsers do not let a program add an extension by itself, so you do this once by hand.
+
+1. In TezLoad, open **Tools > Connect a browser** and choose **Chrome**.
+2. Press **Copy** next to `chrome://extensions`. Paste it into the address bar of Chrome and press Enter.
+   *You should see* the page "Extensions".
+3. Turn on **Developer mode** at the top right.
+   *You should see* three new buttons.
+4. Press **Load unpacked**. Choose the folder that TezLoad shows. After an installation it is
+   `%LOCALAPPDATA%\Programs\TezLoad\extension`. (You can paste this into the folder window.)
+   *You should see* a card with the name TezLoad.
+5. Click the puzzle icon next to the address bar, and then the pin next to TezLoad.
+   *You should see* the TezLoad button next to the address bar.
+
+![The page Browser in the settings](docs/images/settings-browser.png)
+
+## 5. Add the extension in Brave
+
+1. In TezLoad, open **Tools > Connect a browser** and choose **Brave**.
+2. Copy `brave://extensions` into the address bar of Brave and press Enter.
+3. Turn on **Developer mode** at the top right.
+4. Press **Load unpacked** and choose the same folder as for Chrome.
+   *You should see* a card with the name TezLoad.
+5. Click the puzzle icon and pin TezLoad.
+
+You can use Chrome and Brave at the same time.
+
+## 6. Check that the extension is connected
+
+1. Start TezLoad.
+2. Press the TezLoad button in the browser.
+   *You should see* the green text **"Connected to TezLoad"**.
+3. Look at the bottom of the TezLoad window.
+   *You should see* **"Connected: Chrome"** (or Brave).
+
+![The TezLoad button in the browser](docs/images/popup.png)
+
+If it is not connected, see [Common problems](#15-common-problems).
+
+## 7. Your first download
+
+**From the browser**
+1. Click a download on any web page.
+   *You should see* the window "Download from the browser" with the name and size.
+2. Change the name or folder if you want. Press **Download now**.
+   *You should see* the file in the list, with its progress and speed.
+3. When the status is **Finished**, double-click the file to open it.
+
+![A download from the browser](docs/images/from-browser.png)
+
+**With a link**
+1. Press **Add link** (Ctrl+N) and paste the link.
+   *You should see* the size after a moment, and whether it can be paused.
+2. Press **Download now**, or **Add to queue** for later.
+
+To let the browser download a file itself, hold **Alt** while you click. If TezLoad is closed, the
+browser always downloads the file itself.
+
+## 8. Pause, resume, and recovery after a crash
+
+1. Choose a download and press **Pause**. *You should see* the status "Paused".
+2. Press **Resume**. *You should see* that it continues, and does not start from zero.
+
+TezLoad saves its position every second. After a crash or a power cut, start TezLoad again and press
+**Resume**. At most the last few seconds are downloaded again.
+
+- Some servers cannot continue a download. The details then say **Can resume: No**.
+- **"The link has expired"**: copy a new link from the website and press **Give a new link**. TezLoad
+  first checks that it is the same file.
+- **"The file changed"**: the server has another version now. TezLoad never mixes two versions, so
+  you choose: restart from zero or remove.
+
+## 9. Download a video and choose the quality
+
+1. Open the page with the video and copy its address.
+2. In TezLoad, press **Get video** (Ctrl+Shift+V), paste the address and press **Find video**.
+   *You should see* a list of all qualities that the site really offers. This can take a minute.
+3. Choose a line. "Video only" is fine: TezLoad adds the sound for you.
+4. If you want, choose subtitles, the preview picture, or title and artist.
+5. Press **Download now**.
+   *You should see* "Downloading", then "Joining the parts", then "Finished".
+
+![Choosing the quality of a video](docs/images/video.png)
+
+In the browser, you can also press the **Download** button that appears on a video.
+
+For a playlist, TezLoad shows a list with check boxes and one quality for all.
+
+## 10. Audio only
+
+1. Do steps 1 and 2 of section 9.
+2. In the list, choose a line under **Audio only**.
+3. At **Sound file**, choose the type:
+
+| Choice | When to use it |
+|---|---|
+| Keep the original (best) | Best sound. The file is M4A or Opus |
+| MP3 | For old players and cars |
+| M4A | For phones |
+| FLAC, WAV | For editing. Large files, but not better than the original |
+
+4. Press **Download now**. *You should see* the finished file in the folder `Music` or the folder you chose.
+
+Converting never improves the sound. It only changes the file type.
+
+## 11. Queues, schedule, speed limit, many links and the grabber
+
+**Queues and schedule** (Ctrl+U)
+1. Press **New**, give a name, and choose how many downloads may run at once.
+2. To start it by itself, check **Start this queue by itself**, and choose the time and days.
+3. Choose what happens at the end: nothing, close TezLoad, sleep, or shut down. You always get 60
+   seconds to cancel.
+4. Press **Save**. To move a download, drag it onto the queue on the left side.
+
+TezLoad must be running at the start time. It does not wake up a sleeping PC.
+
+![Queues and schedule](docs/images/queues.png)
+
+**Speed limit:** click **Limit** at the bottom right for everything. For one download, right-click it
+and choose **Speed limit**.
+
+**Many links** (Ctrl+B): paste links, one on each line. A pattern makes many links:
+`https://example.com/file[01-20].zip` gives file01.zip to file20.zip. *You should see* the whole list
+before anything is added.
+
+**All links of a page:** right-click an empty place on the page in the browser, and choose **Download all links with TezLoad**. Or
+select some text first to get only the links in it. Then check the files you want.
+
+![All links of a page](docs/images/links.png)
+
+**Website grabber** (Ctrl+G): it looks for files on a website.
+1. Enter the start page and the file types, for example `pdf`.
+2. Choose the link depth. 0 is only this page, 1 also follows its links.
+3. Press **Search the site**. *You should see* the files appear. **Stop** ends the search.
+4. Check the files you want and press **Add**.
+
+It stays on the same site, waits between requests, and follows the rules of the site (`robots.txt`).
+
+## 12. All settings
+
+Open them with **Tools > Settings** (Ctrl+,).
+
+| Page | Setting | What it does | At the start |
+|---|---|---|---|
+| General | Language | English, Hindi or Gujarati | English |
+| General | Theme | Light, dark, or the same as Windows | Same as Windows |
+| General | Start TezLoad with Windows | TezLoad starts hidden next to the clock | Off |
+| General | Closing the window keeps TezLoad running next to the clock | X hides the window. Exit with a right-click on the icon | On |
+| General | Show a message when a download finishes or fails | A Windows message | On |
+| General | Offer links that I copy | Asks when you copy a link to a file. Nothing starts by itself | Off |
+| Downloads | Download folder | Where files go. TezLoad makes folders such as Music in it | `Downloads\TezLoad` |
+| Downloads | Connections for each file | 1 to 32. More is not always faster | 8 |
+| Downloads | Speed limit for everything | 0 means no limit | No limit |
+| Downloads | Scan finished files with Microsoft Defender | Shows the result. Never deletes a file | Off |
+| Browser | Take over downloads from the browser | Off: the browser downloads everything itself | On |
+| Browser | Ask me before each download from the browser | Off: they start at once | On |
+| Browser | Repair browser connection | Tells the browsers again where TezLoad is | Button |
+| Network | Proxy | Same as Windows, or your own | Same as Windows |
+| Network | Proxy address, user name, password | Only for your own proxy | Empty |
+| Saved logins | Site, user name, password | For sites that ask for a login. Kept in Windows Credential Manager | Empty |
+| Video tools | Check for updates, Update, Go back | The programs that read videos | Buttons |
+
+Right-click the TezLoad button in the browser and choose **Options** for the settings of the
+extension: sites that always or never use TezLoad, file types, the smallest size, the button on
+videos, and your sign-in for videos (off at the start).
+
+## 13. Update TezLoad and the video tools
+
+**TezLoad**
+1. Run the new `TezLoad-Setup.exe`. You do not need to uninstall first. Your list and settings stay.
+2. In the browser, open the extensions page and press the round arrow on the TezLoad card.
+
+TezLoad does not look for its own updates.
+
+**Video tools:** websites change often. When a video stops working, do this first.
+1. Open **Tools > Settings > Video tools** and press **Check for updates**.
+2. Press **Update** next to `yt-dlp`.
+   *You should see* the new version number.
+3. If the new version is worse, press **Go back**.
+
+Updates come only from the official release pages, and TezLoad checks each file. Updates of `ffmpeg`
+are blocked at the moment ([why](#17-known-limits-and-what-is-not-tested)).
+
+## 14. Uninstall
+
+1. Open Windows **Settings > Apps > Installed apps**, find **TezLoad**, and choose **Uninstall**.
+2. You are asked if settings, download list and saved logins should be deleted too. **No** keeps them.
+3. Remove the extension on the extensions page of the browser.
+
+| What | Where | After uninstalling |
+|---|---|---|
+| Your downloaded files | The folders you chose | **Always stay** |
+| Unfinished downloads (`.tezpart`) | The same folders | Stay. You can delete them |
+| Settings, list, saved logins, logs | `%LOCALAPPDATA%\TezLoad` and Credential Manager | Stay, unless you answer Yes |
+| The program and the video tools | `%LOCALAPPDATA%` | Removed |
+
+## 15. Common problems
+
+| Problem | What to do |
+|---|---|
+| The extension says that TezLoad is not running | Start TezLoad and press the button in the browser again |
+| "TezLoad is not installed for this browser" | **Tools > Connect a browser > Repair browser connection**. Then close all windows of the browser and open it again |
+| The browser still downloads by itself | Check that **Catch downloads** is on in the extension. Sites on your "never" list and downloads from a sent form stay in the browser |
+| The extension is gone, or the browser warns about it | Turn on **Developer mode** on the extensions page again |
+| A video is not found, or its download fails | Update `yt-dlp` (section 13) and try again |
+| "This video is protected" | It has copy protection. TezLoad does not download it |
+| A video needs your account | In the options of the extension, turn on **Use my sign-in for videos** |
+| "The link has expired" | Copy a new link from the website and press **Give a new link** |
+| The download is slow | Remove the speed limit. Try 4, 8 or 16 connections. Often the server is the limit |
+| The server refuses the download | Use 1 or 2 connections. Some servers allow only one |
+| It starts from zero after a pause | The server cannot continue downloads. The details show "Can resume: No" |
+| The window is gone | Click the TezLoad icon next to the clock. It may be behind the small arrow |
+| "TezLoad is already running, but it does not answer" | Wait a moment. If it stays, end TezLoad in the Task Manager and start it again |
+
+## 16. For developers
+
+| Folder | What is in it |
+|---|---|
+| `tezload/engine` | HTTP and FTP downloads, splitting, files |
+| `tezload/core` | Manager, queues, schedule, settings, models, events |
+| `tezload/media`, `tezload/grabber` | Videos (yt-dlp, Deno, ffmpeg) and the website grabber |
+| `tezload/storage`, `tezload/ipc` | SQLite database, saved logins, and the connection to the browser |
+| `tezload/ui` | All windows (PySide6) and the translations |
+| `native_host` | The small program that the browser starts |
+| `extension` | The extension for Chrome and Brave (Manifest V3) |
+| `packaging` | Build of the app and the installer |
+| `tests` | Tests. They use only local servers, except `-m live` |
+| `docs` | [Design](docs/DESIGN.md), [decisions](docs/DECISIONS.md), [protocol](docs/PROTOCOL.md), [contracts](docs/CONTRACTS.md) |
+
+You need Windows, Git Bash and [uv](https://docs.astral.sh/uv/). The extension tests also need Node.js,
+and the installer needs Inno Setup 6. Run these in the project folder:
 
 ```bash
+# Prepare
 uv venv --python 3.12 .venv
 uv pip install --python .venv/Scripts/python.exe -r pyproject.toml --group dev
+.venv/Scripts/python.exe packaging/fetch_tools.py        # yt-dlp, Deno and ffmpeg, with checksums
+PLAYWRIGHT_BROWSERS_PATH=tools/browsers .venv/Scripts/python.exe -m playwright install chromium
+
+# Run
 .venv/Scripts/python.exe -m tezload.app
-```
-
-## Command line
-```bash
-.venv/Scripts/python.exe -m tezload.cli add <link>        # Ctrl+C pauses
-.venv/Scripts/python.exe -m tezload.cli list
-.venv/Scripts/python.exe -m tezload.cli resume <number>
 .venv/Scripts/python.exe -m tezload.cli --help
-```
-Files go to `Downloads\TezLoad` unless you give a folder with `-o`.
 
-## Test
-```bash
-.venv/Scripts/python.exe -m pytest -q
+# Test
+.venv/Scripts/python.exe -m ruff check .
+.venv/Scripts/python.exe -m pytest -q -rs
+node --test tests/extension/*.mjs
+
+# Build dist/TezLoad-Setup.exe
+.venv/Scripts/python.exe packaging/build.py
 ```
+
+A test that is shown as skipped did not run, so it is not a pass. The extension keeps the same ID
+in every browser through a key in its manifest. The private key is not in this repository.
+
+## 17. Known limits, and what is not tested
+
+All results are in the [test report](docs/TEST_REPORT.md). The checks that only a person can do are
+in [manual tests](docs/MANUAL_TESTS.md).
+
+**NOT TESTED yet**
+- Real Chrome and real Brave. The extension was tested in Chromium, which both are built on.
+- The right-click menu and private windows in a real browser.
+- The icon next to the clock, Windows messages, and a real sleep or shutdown.
+- Installing and uninstalling, also on a new Windows user account.
+- Video qualities above 432p. The way is the same, but only smaller test videos were used.
+- Losing the Wi-Fi and closing the lid on a real laptop.
+
+**Known limits**
+- The installer has no signature, so SmartScreen may warn.
+- Updates of `ffmpeg` are blocked: its project moved to a new owner on GitHub, and a person must
+  approve that first. The included version works.
+- With several videos at the same time, the speed limit counts for each video.
+- After a power cut, a half-finished video can be damaged. Restart it. Normal files are safe.
+- Unfinished private downloads are deleted when TezLoad closes.
+- If you stop a Windows shutdown, TezLoad may already be closed. Everything is saved.
+- TezLoad does not remember the window size and column widths.
+- FTP does not work through a proxy, and HTTP Digest logins are not supported.
+- Hindi and Gujarati texts have not been checked by a native speaker yet.
+
+TezLoad includes other free programs. Their licences are in `THIRD_PARTY_NOTICES.txt` in the
+installation folder.

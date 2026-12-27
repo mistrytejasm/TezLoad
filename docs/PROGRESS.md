@@ -10,18 +10,21 @@ To continue: read this file and `docs/DESIGN.md`, then do the "Next" step.
 - Phase 2, engine side: queues, scheduler, categories, settings, export and import, browser requests
   (`core/engine.py`, `core/service.py`). Contracts: `docs/CONTRACTS.md`, `core/api.py`.
 - Phase 3: named pipe, native host, registration (`tezload/ipc`, `native_host`) and the browser
-  extension (`extension/`). Tested in Chromium with a stand-in app. The full chain with the real
-  host, and real Chrome and Brave, are NOT TESTED yet.
+  extension (`extension/`). Tested in Chromium, also the full chain with the real host and app.
+  Real Chrome and Brave are NOT TESTED yet.
 - Phases 4 and 5: videos and audio (`tezload/media`) and the website grabber (`tezload/grabber`).
   Tested with the real yt-dlp, Deno and ffmpeg against a local server, plus one live YouTube test.
 - Phase 2, window: `tezload/ui` with all dialogs, tray, light and dark look, English, Hindi and
   Gujarati. End-to-end tests with a real browser, host and app: `tests/e2e`.
 - Phase 6: the build of the app and the installer (`packaging/`). Installing is NOT TESTED yet.
 - The code review of phases 2 to 6 found 17 problems. All are fixed or written down below.
+- The review of the window code found 13 problems. All are fixed, each with a test
+  (`tests/ui/test_window_review.py`).
+- `README.md`, `docs/USER_GUIDE.md`, `docs/MANUAL_TESTS.md` and `docs/TEST_REPORT.md`.
 
 ## Next
-- Review of the window code, final build, test of the installer (ask the user first), then
-  `docs/USER_GUIDE.md`, `docs/MANUAL_TESTS.md` and `README.md`.
+- Test the installer: ask the user first. Then the checks in `docs/MANUAL_TESTS.md`.
+- The user decides about the new owner of the ffmpeg builds (see below).
 
 ## Known problems
 - ffmpeg updates are refused: its project moved to a new GitHub owner, and a person must approve that
@@ -37,6 +40,8 @@ To continue: read this file and `docs/DESIGN.md`, then do the "Next" step.
 - After an app restart, downloads that need browser cookies must get them from the extension again.
 - An unfinished download from an imported list goes to the user's own folders, not to the folder that
   is written in the list. Another person could have made that list.
+- If a Windows shutdown is stopped by another program, TezLoad is already closed. Nothing is lost.
+- An open list of links from a page does not stop the countdown to a shutdown.
 - Column widths and the window size are not remembered.
 - The test installer still adds an entry to the real list of installed apps.
 
