@@ -1,0 +1,39 @@
+# Message protocol, version 1
+
+Extension <-> host: 4-byte native-order length + UTF-8 JSON on stdin/stdout.
+Host <-> app: 4-byte little-endian length + the same JSON on a per-user named pipe.
+Limits: 8 MiB into the host, 1 MiB back to the browser.
+
+## Envelope
+Request: `{"v":1, "type":"...", "id":"<1-64 chars>", ...fields}`
+Success: `{"v":1, "id":"<same>", "ok":true, "data":{...}}`
+Failure: `{"v":1, "id":"<same>", "ok":false, "error":{"code":"...", "message":"..."}}`
+
+## Requests
+| type | Fields (? = optional) | data in the reply |
+|---|---|---|
+| `hello` | `extVersion`, `browser` | `appVersion`, `protocol` |
+| `add_download` | `url`, `referrer?`, `fileName?`, `mime?`, `size?`, `userAgent?`, `cookies?` | `accepted` |
+| `add_links` | `links`: up to 5000 of `{url, text?}`, `referrer?`, `userAgent?` | `count` |
+| `probe_media` | `url`, `title?`, `referrer?`, `userAgent?` | `probeId` |
+| `media_formats` | `probeId`, `page` (from 0) | `state` (`working`, `ready`, `failed`), `title`, `formats`, `page`, `pages` |
+| `add_media` | `probeId`, `formatIds` (1 to 2), `audioOnly?` | `accepted` |
+| `get_settings` | none | `captureEnabled`, `minSize`, `extensions`, `blockedSites` |
+| `status` | none | `active`, `queued`, `speed` |
+
+`accepted: true` means the app now owns the download, so the browser copy may be cancelled.
+The app answers as soon as the request is safely stored. It does not wait for the user to finish
+the dialog, so a slow user can never make the browser time out.
+Cancelling that dialog drops the download, exactly like cancelling it in a browser.
+
+`cookies` items: `{name, value, domain, path, secure, httpOnly, expirationDate?}`. Memory only.
+
+## Error codes
+`bad_request`, `unsupported_version`, `unsupported_type`, `unsupported_url`, `too_large`,
+`app_not_running`, `timeout`, `not_found`, `protected`, `internal`
+
+## Rules
+- Unknown extra fields are ignored. Unknown types get `unsupported_type`.
+- URLs must be `http`, `https`, `ftp` or `ftps`, have a host, and be at most 32,768 characters.
+- Error messages never contain cookies or full URLs.
+- If no reply arrives in 5 seconds, the extension resumes the browser's own download.

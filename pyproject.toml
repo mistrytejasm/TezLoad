@@ -1,0 +1,35 @@
+[project]
+name = "tezload"
+version = "0.1.0"
+description = "A free download manager for Windows with a Chrome and Brave extension"
+requires-python = ">=3.12"
+dependencies = ["PySide6-Essentials>=6.8", "httpx[socks]>=0.28", "keyring>=25"]
+
+[dependency-groups]
+dev = ["pytest", "pytest-qt", "pytest-asyncio", "hypothesis", "ruff"]
+
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["tezload*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+qt_api = "pyside6"
+markers = [
+  "slow: takes more than about 10 seconds",
+  "live: uses the real internet; run only on purpose",
+]
+addopts = "-m 'not live'"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S602", "S605"]

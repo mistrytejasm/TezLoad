@@ -1,0 +1,17 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.hypothesis/
+build/
+dist/
+*.pem
+*.log
+*.tezpart
+*.db
+*.db-wal
+*.db-shm
+/tools/
+/tests/media_cache/
+.env
