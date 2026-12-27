@@ -2,11 +2,13 @@ import subprocess
 import sys
 
 from tezload.config import data_dir
+from tezload.ui.bridge import Bridge
+from tezload.ui.controller import Controller
 from tezload.ui.main_window import MainWindow
 
 
 def test_window_opens(qtbot):
-    window = MainWindow()
+    window = MainWindow(Controller(Bridge()))
     qtbot.addWidget(window)
     window.show()
     assert window.isVisible()
