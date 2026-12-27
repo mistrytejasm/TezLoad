@@ -13,6 +13,9 @@
 | Update over the running app | PASS | Silent run, exit code 0, the app closed by itself. The list and the start with Windows stayed |
 | Large file from the internet | PASS | Ubuntu, 371 MB over 7 to 8 connections, SHA-256 matches the list of Ubuntu |
 | File speed and network speed | PASS | Five readings during that download: "Whole network" was at most 0.2 MB/s away from the counter of Windows |
+| Window of one download | PASS | Installed app, 373 MB from Ubuntu: live numbers, 8 parts, Pause and Resume; SHA-256 matches the list of Ubuntu |
+| Remove all, with and without the files | PASS | tests/ui/test_progress_window.py. NOT TESTED by hand in the installed app |
+| Release 0.1.0 | PASS | Downloaded from GitHub without a login: the same SHA-256 as the tested installer |
 | Video from the browser (YouTube) | PASS | Chromium with the installed extension and app. The list was complete 11 seconds after the look-up started, before any click: 40 with sound, 39 without, 17 audio. The app asked first, then saved 144p and 1080p60 (159 MB) with sound (ffprobe) |
 | Uninstall | PASS | With the separate test installer (same script, own ID and folders). Program, tools, browser entries and startup entry are gone; settings, a finished and an unfinished download stay |
 | Uninstall while TezLoad runs, or with the answer "Yes" | NOT TESTED | The test was silent and the app was closed |
