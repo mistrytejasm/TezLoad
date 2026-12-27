@@ -1,6 +1,7 @@
 """Owns all downloads. Lives on the engine's event loop and tells the UI what happens."""
 
 import asyncio
+import copy
 import datetime as dt
 import logging
 import traceback
@@ -11,6 +12,7 @@ from tezload.core import events as ev
 from tezload.core.limiter import TokenBucket
 from tezload.core.models import (
     ACTIVE,
+    MAIN_QUEUE,
     Credentials,
     Download,
     ErrorCode,
@@ -39,7 +41,7 @@ def _now() -> str:
     return dt.datetime.now(dt.UTC).isoformat(timespec="seconds")
 
 
-def _checked_url(url: str) -> tuple[str, Credentials | None]:
+def checked_url(url: str) -> tuple[str, Credentials | None]:
     try:
         return split_login(check_url(url))
     except ProtocolError as err:
@@ -63,6 +65,8 @@ class DownloadManager:
         self._contexts: dict[int, RequestContext] = {}  # memory only
         self._buckets: dict[int, TokenBucket] = {}
         self._jobs: dict[int, asyncio.Task] = {}
+        self.held: set[int] = set()  # browser downloads that wait for the user's answer
+        self.on_end: Callable[[Download], None] = lambda item: None  # a job has ended
         self._locks: dict[int, asyncio.Lock] = {}  # one command at a time for each download
         for item in self.items.values():
             if item.status in ACTIVE:  # the app was closed or crashed while it was running
@@ -100,10 +104,15 @@ class DownloadManager:
                 raise
 
     async def add(
-        self, item: Download, context: RequestContext | None = None, start_now: bool = True
+        self,
+        item: Download,
+        context: RequestContext | None = None,
+        start_now: bool = True,
+        hold: bool = False,
     ) -> int:
+        """`hold` keeps it out of its queue until the user has answered."""
         context = context or RequestContext()
-        item.url, login = _checked_url(item.url)
+        item.url, login = checked_url(item.url)
         context.credentials = context.credentials or login
         if item.checksum:
             try:
@@ -111,18 +120,63 @@ class DownloadManager:
             except ValueError as err:
                 raise DownloadError(ErrorCode.CHECKSUM, str(err)) from err
         item.save_dir = str(Path(item.save_dir).absolute())
-        item.kind = kind_of(item.url)
-        item.status = Status.QUEUED
+        if item.kind is not Kind.MEDIA:
+            item.kind = kind_of(item.url)
+        item.queue_id = item.queue_id or MAIN_QUEUE
+        if item.queue_order is None:
+            item.queue_order = self.last_order(item.queue_id) + 1
+        if item.status is not Status.COMPLETED:  # imported history stays completed
+            item.status = Status.QUEUED
         referrer = context.referrer or item.referrer
         item.referrer = context.referrer = split_login(referrer)[0] if referrer else None
         item.created_at = item.created_at or _now()
         self.store.add(item)
         self.items[item.id] = item
         self._contexts[item.id] = context
-        self.emit(ev.DownloadAdded(item))
+        if hold:
+            self.held.add(item.id)
+        self.emit(ev.DownloadAdded(copy.deepcopy(item)))
         if start_now:
             self._start(item)
         return item.id
+
+    def last_order(self, queue_id: int) -> int:
+        orders = (i.queue_order for i in self.items.values() if i.queue_id == queue_id)
+        return max((o for o in orders if o is not None), default=0)
+
+    def is_running(self, item_id: int) -> bool:
+        job = self._jobs.get(item_id)
+        return job is not None and not job.done()
+
+    def start(self, item: Download) -> None:
+        """Used by the queues. Does nothing if it is already running."""
+        self._start(item)
+
+    def requeue(self, item_id: int) -> None:
+        """Put a paused download back to waiting for its queue."""
+        item = self.items.get(item_id)
+        if item and item.status is Status.PAUSED and not self.is_running(item_id):
+            self._set_status(item, Status.QUEUED)
+
+    def env_for(self, url: str, context: RequestContext, login: Credentials | None = None) -> Env:
+        """For checking a link that is not in the list."""
+        context = RequestContext(
+            context.referrer, context.user_agent, context.cookies, context.credentials or login
+        )
+        return self._env(None, url, context)
+
+    def _discard(self, item: Download) -> None:
+        if item.kind is Kind.MEDIA:
+            from tezload.media import media_task
+
+            media_task.discard(item)
+        else:
+            discard_part(item)
+
+    def changed(self, item: Download) -> None:
+        """Save an edited download and tell the UI."""
+        self.store.update(item)
+        self.emit(ev.DownloadChanged(copy.deepcopy(item)))
 
     def _lock(self, item_id: int) -> asyncio.Lock:
         return self._locks.setdefault(item_id, asyncio.Lock())
@@ -154,7 +208,7 @@ class DownloadManager:
         async with self._lock(item_id):
             item = self.items[item_id]
             await self._stop(item_id)
-            discard_part(item)
+            self._discard(item)
             item.segments, item.done_bytes, item.total_bytes = [], 0, None
             item.etag = item.last_modified = item.completed_at = None
             item.resumable = False
@@ -164,7 +218,7 @@ class DownloadManager:
         async with self._lock(item_id):
             item = self.items[item_id]
             await self._stop(item_id)
-            discard_part(item)
+            self._discard(item)
             if delete_file and item.status is Status.COMPLETED:
                 try:
                     (Path(item.save_dir) / item.file_name).unlink(missing_ok=True)
@@ -175,12 +229,13 @@ class DownloadManager:
             self.store.remove(item_id)
             for table in (self.items, self._contexts, self._buckets, self._locks):
                 table.pop(item_id, None)
+            self.held.discard(item_id)
         self.emit(ev.DownloadRemoved(item_id))
 
     async def refresh_link(self, item_id: int, url: str) -> None:
         """Replace an expired link, but only when the new one leads to the same file."""
         item = self.items[item_id]
-        url, login = _checked_url(url)
+        url, login = checked_url(url)
         if kind_of(url) is not item.kind:
             raise FileChanged("The new link is a different type of link")
         await self.pause(item_id)
@@ -236,7 +291,7 @@ class DownloadManager:
     def _bucket(self, item: Download) -> TokenBucket:
         return self._buckets.setdefault(item.id, TokenBucket(item.speed_limit))
 
-    def _env(self, item: Download, url: str, context: RequestContext) -> Env:
+    def _env(self, item: Download | None, url: str, context: RequestContext) -> Env:
         login = context.credentials or self.find_login(origin(url))
         proxy = self.config.proxy
         return Env(
@@ -244,7 +299,7 @@ class DownloadManager:
             store=self.store,
             emit=self.emit,
             set_status=self._set_status,
-            buckets=(self._bucket(item), self.limit),
+            buckets=(self._bucket(item), self.limit) if item else (),
             context=RequestContext(context.referrer, context.user_agent, context.cookies, login),
             proxy_login=self.find_login(origin(split_login(proxy)[0])) if proxy else None,
         )
@@ -257,19 +312,26 @@ class DownloadManager:
             self._set_status(item, Status.QUEUED)
         job = asyncio.get_running_loop().create_task(self._run(item))
         self._jobs[item.id] = job
-        job.add_done_callback(lambda done: self._forget(item.id, done))
+        self.held.discard(item.id)
+        job.add_done_callback(lambda done: self._forget(item, done))
 
-    def _forget(self, item_id: int, job: asyncio.Task) -> None:
-        if self._jobs.get(item_id) is job:
-            del self._jobs[item_id]
+    def _forget(self, item: Download, job: asyncio.Task) -> None:
+        if self._jobs.get(item.id) is job:
+            del self._jobs[item.id]
+            self.on_end(item)
+
+    @staticmethod
+    def _transfer_type(kind: Kind):
+        if kind is Kind.MEDIA:
+            from tezload.media.media_task import MediaTransfer
+
+            return MediaTransfer
+        return {Kind.HTTP: http_task.HttpTransfer, Kind.FTP: ftp_task.FtpTransfer}[kind]
 
     async def _run(self, item: Download) -> None:
         try:
             env = self._env(item, item.url, self._context(item))
-            kinds = {Kind.HTTP: http_task.HttpTransfer, Kind.FTP: ftp_task.FtpTransfer}
-            if item.kind not in kinds:
-                raise DownloadError(ErrorCode.UNSUPPORTED, "This type is not supported")
-            await kinds[item.kind](item, env).run()
+            await self._transfer_type(item.kind)(item, env).run()
         except asyncio.CancelledError:
             if item.status is not Status.COMPLETED:
                 self._set_status(item, Status.PAUSED)

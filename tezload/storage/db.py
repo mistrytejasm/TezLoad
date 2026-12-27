@@ -54,6 +54,11 @@ MIGRATIONS = [
     );
     CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
     """,
+    """
+    ALTER TABLE downloads ADD COLUMN overwrite INTEGER NOT NULL DEFAULT 0;
+    INSERT OR IGNORE INTO queues (id, name) VALUES (1, 'Main queue');
+    UPDATE downloads SET queue_id = 1 WHERE queue_id IS NULL
+    """,
 ]
 
 

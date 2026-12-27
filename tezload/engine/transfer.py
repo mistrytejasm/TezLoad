@@ -9,6 +9,7 @@ from collections.abc import Callable, Coroutine, Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Protocol
+from urllib.parse import quote
 
 from tezload.core.events import Event, ProgressChanged, ResumeUnavailable
 from tezload.core.models import (
@@ -47,6 +48,16 @@ class Env:
     buckets: tuple[Bucket, ...] = ()
     context: RequestContext = field(default_factory=RequestContext)
     proxy_login: Credentials | None = None
+
+    @property
+    def proxy_url(self) -> str | None:
+        """The proxy with its saved login, for programs that need it in one text."""
+        proxy, login = self.config.proxy, self.proxy_login
+        if not proxy or not login or "@" in proxy:
+            return proxy
+        scheme, _, rest = proxy.partition("://")
+        pair = f"{quote(login.username, safe='')}:{quote(login.password, safe='')}"
+        return f"{scheme}://{pair}@{rest}"
 
 
 class SpeedMeter:
@@ -120,7 +131,7 @@ class Transfer:
         discard_part(item)
         self.map = None
         self.stream_bytes = 0
-        item.file_name, part = files.reserve(folder, item.file_name or name)
+        item.file_name, part = files.reserve(folder, item.file_name or name, item.overwrite)
         item.temp_path = str(part)
         item.total_bytes, item.done_bytes, item.segments = size, 0, []
         item.resumable = resumable and bool(size)
@@ -224,7 +235,7 @@ class Transfer:
     async def _move(self, part: Path, size: int) -> None:
         item = self.download
         final = await asyncio.to_thread(
-            files.move_to_final, part, Path(item.save_dir), item.file_name
+            files.move_to_final, part, Path(item.save_dir), item.file_name, item.overwrite
         )
         files.mark_from_internet(final)
         item.file_name = final.name

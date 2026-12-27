@@ -10,7 +10,7 @@ from tezload.core.models import Download, ErrorCode, Kind, SegmentState, Status
 _COLUMNS = (
     "kind url final_url referrer file_name save_dir temp_path total_bytes done_bytes status "
     "resumable etag last_modified category_id queue_id queue_order max_connections speed_limit "
-    "media_options checksum error_code error_text created_at completed_at"
+    "media_options checksum overwrite error_code error_text created_at completed_at"
 ).split()
 
 
@@ -73,6 +73,7 @@ class DownloadStore:
         data["kind"] = Kind(data["kind"])
         data["status"] = Status(data["status"])
         data["resumable"] = bool(data["resumable"])
+        data["overwrite"] = bool(data["overwrite"])
         data["error_code"] = ErrorCode(data["error_code"]) if data["error_code"] else None
         data["media_options"] = json.loads(data["media_options"]) if data["media_options"] else None
         found = self.db.execute(

@@ -17,3 +17,20 @@ def private_home(tmp_path, monkeypatch):
 def server():
     with TestServer() as srv:
         yield srv
+
+
+@pytest.fixture(autouse=True)
+def no_real_power_or_startup(monkeypatch):
+    """A test must never put this PC to sleep, shut it down or change its startup programs."""
+    from tezload.core import power, startup
+
+    def forbidden(*args, **kwargs):
+        raise AssertionError("a test tried to change the real PC")
+
+    monkeypatch.setattr(power, "run", forbidden)
+    real = startup.set_start_with_windows
+    monkeypatch.setattr(
+        startup,
+        "set_start_with_windows",
+        lambda on, key=None: real(on, key) if key else forbidden(),
+    )

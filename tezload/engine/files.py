@@ -69,33 +69,38 @@ def drive_ready(folder: Path) -> bool:
     return Path(folder.anchor).exists()
 
 
-def reserve(folder: Path, name: str) -> tuple[str, Path]:
-    """Create an empty part file whose final name is also free. Never touches existing files."""
+def reserve(folder: Path, name: str, overwrite: bool = False) -> tuple[str, Path]:
+    """Create an empty part file whose final name is also free. Never touches existing files.
+    With `overwrite` the final name may exist: it is replaced only when the download is complete."""
     try:
         folder.mkdir(parents=True, exist_ok=True)
+        wanted = None
         for choice in _choices(folder, name):
+            wanted = wanted or choice
             part = folder / (choice + PART)
-            if (folder / choice).exists():
+            if not overwrite and (folder / choice).exists():
                 continue
             try:
                 os.close(os.open(part, os.O_CREAT | os.O_EXCL | os.O_RDWR))
             except FileExistsError:
                 continue
-            return choice, part
+            return wanted if overwrite else choice, part
     except OSError as err:
         raise disk_error(err) from err
     raise DownloadError(ErrorCode.DISK_ERROR, "Could not find a free file name")
 
 
-def move_to_final(part: Path, folder: Path, name: str) -> Path:
-    """Rename without ever replacing another file. Blocks; call it from a helper thread."""
+def move_to_final(part: Path, folder: Path, name: str, overwrite: bool = False) -> Path:
+    """Rename. Never replaces another file unless `overwrite` was chosen by the user.
+    Blocks; call it from a helper thread."""
     for choice in _choices(folder, name):
         target = folder / choice
         for attempt in range(25):
-            if target.exists():
+            if target.exists() and not overwrite:
                 break
             try:
-                os.rename(part, target)  # on Windows this fails if the target exists
+                # On Windows, rename fails if the target exists, and replace does not.
+                (os.replace if overwrite else os.rename)(part, target)
                 return target
             except FileExistsError:
                 break
