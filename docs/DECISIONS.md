@@ -12,8 +12,8 @@ Checked on 2026-12-27.
 | Chrome per-user registry key | Confirmed | Chrome native messaging docs |
 | Service workers stop when idle | Confirmed: after 30 seconds of inactivity, and globals are lost | Chrome service worker lifecycle docs |
 | Installer cannot silently install the extension | NOT CONFIRMED yet: the page fetched did not show the text. We follow the spec's safe route ("Load unpacked") anyway | Recheck in Phase 3 |
-| Brave reads Chrome's host key | NOT TESTED. Test in Phase 3 | - |
-| Edge registry key | NOT CHECKED yet. Check in Phase 3 | - |
+| Brave reads Chrome's host key | Its source does not change Chromium's lookup. We write its own key too. By hand: `docs/MANUAL_TESTS.md` | Brave source |
+| Edge registry key | Confirmed | Microsoft native messaging docs |
 | HTTP/2 shares one connection | Design rule: the client is created with `http2=False` | httpx default is HTTP/1.1 |
 
 ## Found while testing

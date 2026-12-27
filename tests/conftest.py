@@ -34,3 +34,15 @@ def no_real_power_or_startup(monkeypatch):
         "set_start_with_windows",
         lambda on, key=None: real(on, key) if key else forbidden(),
     )
+
+    from tezload.ipc import registration
+
+    for name in ("register", "unregister"):
+        original = getattr(registration, name)
+
+        def guarded(*args, original=original, **kwargs):
+            if kwargs.get("root", registration.ROOT) == registration.ROOT:
+                forbidden()
+            return original(*args, **kwargs)
+
+        monkeypatch.setattr(registration, name, guarded)

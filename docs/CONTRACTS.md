@@ -22,6 +22,8 @@ server.stop()
 ask_to_show() -> bool                      # plain Python, no Qt: tells a running app to show itself
 pipe_name() -> str                         # contains the user's SID or a hash of the data folder
 ```
+`ask_to_show` and `pipe_name` live in `ipc/pipe_client.py`, which does not load Qt; import them from
+there. A reply to `show`, or to a message without a usable id, has the id `""`.
 The pipe name depends on `config.data_dir()`, so tests never reach the real app.
 
 ## `ipc/registration.py` (storage-ipc-dev)
@@ -30,7 +32,8 @@ register(host_exe: Path, folder: Path) -> list[str]   # writes the manifest and 
 unregister() -> None
 host_path() -> Path    # tezload-host.exe when packaged; a small .bat made in data_dir() from source
 ```
-Browsers: Chrome, Brave, Edge, Chromium. Extension ID: `branding.EXTENSION_ID`.
+`register` and `unregister` take `root=`; tests must pass their own. Browsers: Chrome, Brave, Edge,
+Chromium. Extension ID: `branding.EXTENSION_ID`.
 
 ## `media/` (media-dev)
 ```python
