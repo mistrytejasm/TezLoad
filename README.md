@@ -151,6 +151,7 @@ A copy that was used for tests may be connected to Chromium: read [Running tests
 
 | Read this | To learn |
 |---|---|
+| [Step-by-step guide](docs/01-getting-started/step-by-step-guide.md) | Everything on one page, with drawings. Start here |
 | [All documents](docs/README.md) | The complete list |
 | [Architecture](docs/02-architecture/system-overview.md) | How the parts work together |
 | [Download engine](docs/03-core-components/download-engine.md) | How a file is loaded in parts |

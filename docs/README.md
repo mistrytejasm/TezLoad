@@ -8,6 +8,7 @@ How TezLoad works, why it is built like this, and how to build something similar
 
 | You want to | Read |
 |---|---|
+| Understand everything in one go | [Step-by-step guide](01-getting-started/step-by-step-guide.md) |
 | Use TezLoad | [Installation](01-getting-started/installation.md), [First run](01-getting-started/first-run.md), [User guide](USER_GUIDE.md) |
 | Solve a problem | [Troubleshooting](troubleshooting.md), [FAQ](faq.md) |
 | Understand it quickly | [System overview](02-architecture/system-overview.md), then [Download engine](03-core-components/download-engine.md) |
@@ -31,6 +32,7 @@ How TezLoad works, why it is built like this, and how to build something similar
 
 | Document | What it explains |
 |---|---|
+| [Step-by-step guide](01-getting-started/step-by-step-guide.md) | Everything on one page, in small steps with drawings. **Start here** |
 | [Project overview](01-getting-started/project-overview.md) | What TezLoad is, for whom, and what works today |
 | [Installation](01-getting-started/installation.md) | Install, connect the browser, update and uninstall |
 | [First run](01-getting-started/first-run.md) | The first download, video and sound file |

@@ -74,4 +74,4 @@ It does not break copy protection, paywalls or logins, and it does not track any
 missing features. You are responsible for what you download: see the [README](../../README.md#licence-and-legal-use).
 
 ---
-[All documents](../README.md) · Next: [Installation](installation.md)
+Previous: [Step-by-step guide](step-by-step-guide.md) · [All documents](../README.md) · Next: [Installation](installation.md)
