@@ -2,8 +2,6 @@
 
 A free download manager for Windows, with an extension for Chrome and Brave.
 
-**Made by TejasH MistrY** ([mistrytejasm](https://github.com/mistrytejasm) on GitHub)
-
 ![The main window of TezLoad with sample downloads](docs/images/main.png)
 
 **Contents:**
