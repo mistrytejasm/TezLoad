@@ -51,14 +51,16 @@ There is no TezLoad server. More: [System overview](docs/02-architecture/system-
 
 ## Install
 
-You need 64-bit Windows 10 (1809 or newer), Windows 11, or 64-bit Ubuntu 22.04 or newer, and about 400 MB of space on Windows. Python is not needed.
+You need 64-bit Windows 10 (1809 or newer), Windows 11, or 64-bit Ubuntu 22.04 or newer, and about 400 MB of space on Windows or 600 MB on Ubuntu. Python is not needed.
 
 **Windows**
-1. Download `TezLoad-Setup.exe` from the [Releases page](https://github.com/mistrytejasm/TezLoad/releases) and start it.
+1. Download `TezLoad-Setup.exe` from the [Releases page](https://github.com/mistrytejasm/TezLoad/releases), from the version marked **Latest**, and start it.
 2. Windows may warn, because the installer has no paid signature. If you got the file from this page, click **More info**, then **Run anyway**.
 
+<a id="21-ubuntu"></a>
+
 **Ubuntu**
-1. Download the file that ends in `_amd64.deb` from the [Releases page](https://github.com/mistrytejasm/TezLoad/releases).
+1. Download the file that ends in `_amd64.deb` from the [Releases page](https://github.com/mistrytejasm/TezLoad/releases). It is in the version with `ubuntu` in its name, marked **Pre-release**.
 2. Run in its folder: `sudo apt install ./tezload_*_amd64.deb`
 
 <a id="4-add-the-extension-in-chrome"></a><a id="5-add-the-extension-in-brave"></a>
@@ -107,26 +109,27 @@ cd TezLoad
 uv venv --python 3.12 .venv
 uv pip install --python .venv/Scripts/python.exe -r pyproject.toml --group dev
 .venv/Scripts/python.exe packaging/fetch_tools.py        # yt-dlp, Deno, ffmpeg
-mkdir -p tools/bin && cp -r build/tools/. tools/bin/
+mkdir -p tools/bin && cp build/tools/* tools/bin/        # here the app and the tests look for them
 
-# Run
+# Run. TEZLOAD_HOME keeps the list and settings away from an installed TezLoad
+export TEZLOAD_HOME="$PWD/build/home"
 .venv/Scripts/python.exe -m tezload.app
 
 # Test
-PLAYWRIGHT_BROWSERS_PATH=tools/browsers .venv/Scripts/python.exe -m playwright install chromium
+export PLAYWRIGHT_BROWSERS_PATH="$PWD/tools/browsers"    # needed in every new terminal
+.venv/Scripts/python.exe -m playwright install chromium
 .venv/Scripts/python.exe -m ruff check .
-PLAYWRIGHT_BROWSERS_PATH="$PWD/tools/browsers" .venv/Scripts/python.exe -m pytest -q -rs
+.venv/Scripts/python.exe -m pytest -q -rs
 node --test tests/extension/*.mjs
 
 # Build dist/TezLoad-Setup.exe
 .venv/Scripts/python.exe packaging/build.py
 ```
 
-<a id="21-ubuntu"></a>
-
 **Ubuntu package**, with Docker on any system:
 
 ```bash
+export MSYS_NO_PATHCONV=1    # only in Git Bash on Windows
 docker build -t tezload-ubuntu -f packaging/linux/Dockerfile .
 docker run --rm --init -v "$PWD:/work" tezload-ubuntu python packaging/build.py
 ```

@@ -21,6 +21,8 @@ You paste a link, see what is behind it, and decide where it goes. Without this 
 | The link leads to a web page | **Look for a video on this page** |
 | The server does not answer | You can still add the link |
 
+**Change it later:** pause the download, right-click it and choose **Edit download** for its name, folder, queue, connections or checksum.
+
 ## Inside
 
 ```

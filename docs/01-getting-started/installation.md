@@ -79,10 +79,19 @@ TezLoad does not look for new versions of itself.
 
 - **Windows:** Settings > Apps > Installed apps > TezLoad. You are asked if the settings, the list and the saved logins
   should go too. "No" keeps them.
-- **Ubuntu:** `sudo apt remove tezload`. To delete the settings too, delete `~/.local/share/tezload`.
+- **Ubuntu:** `sudo apt remove tezload`. The rest stays; see the table below.
 - Remove the extension on the extensions page of the browser.
 
 Your downloaded files always stay.
+
+### What stays on Ubuntu
+
+| What | Where to delete it |
+|---|---|
+| Settings, list, logs, updated video tools | The folder `~/.local/share/tezload` |
+| Start at sign-in, if you had it on | `~/.config/autostart/tezload.desktop` |
+| Connection to the browsers | `com.tezload.host.json` in the folder `NativeMessagingHosts` of each browser, for example in `~/.config/google-chrome` |
+| Saved logins | Entries with `TezLoad:` in their name, in the program that manages your keyring |
 
 ---
 Previous: [Project overview](project-overview.md) · [All documents](../README.md) · Next: [First run](first-run.md)

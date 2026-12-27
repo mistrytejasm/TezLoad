@@ -191,4 +191,5 @@ These were written while TezLoad was built. They hold rules, decisions and resul
 | [PROTOCOL.md](PROTOCOL.md) | Messages between extension and app |
 | [TEST_REPORT.md](TEST_REPORT.md) | Test results |
 | [MANUAL_TESTS.md](MANUAL_TESTS.md) | Tests that a person must do |
+| [DOCUMENTATION_AUDIT.md](DOCUMENTATION_AUDIT.md) | Check of the older documents against the source |
 | [PROGRESS.md](PROGRESS.md) | History of the work |

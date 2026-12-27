@@ -3,7 +3,7 @@
 These things need a real desktop, a real browser or a person. Each one stays `NOT TESTED` until you
 have done it. Write `PASS` or `FAIL` in the last column. Nothing here deletes your own files.
 
-Before you start: install TezLoad and add the extension (see `docs/USER_GUIDE.md`).
+Before you start: install TezLoad and add the extension (see the [user guide](USER_GUIDE.md)).
 
 ## Chrome and Brave
 Do every check once in Chrome and once in Brave.
@@ -55,3 +55,17 @@ Do every check once in Chrome and once in Brave.
 | 23 | Install on a new Windows user account | TezLoad starts, and videos work | NOT TESTED |
 | 24 | Install a second time over the first one | Settings and list are still there | NOT TESTED |
 | 25 | Uninstall and answer "No" to the question about settings | The program is gone. Your downloaded files are still there | NOT TESTED |
+| 26 | Install again, then uninstall while TezLoad runs, and answer "Yes" | TezLoad closes by itself. Settings, list and saved logins are gone. Your downloaded files are still there | NOT TESTED |
+
+## Ubuntu
+On a real Ubuntu desktop, with Chrome or Brave from their own websites (`.deb`).
+
+| No. | Do this | You should see | Result |
+|---|---|---|---|
+| 27 | Install the `.deb` and open TezLoad from the list of programs | The welcome window | NOT TESTED |
+| 28 | Add the extension, then do checks 1 to 11 | The same results | NOT TESTED |
+| 29 | Close the window with X | The icon is in the top bar, and a click opens the window again | NOT TESTED |
+| 30 | Save a login in the settings, then restart TezLoad and use it | The keyring keeps it | NOT TESTED |
+| 31 | Turn on "Start TezLoad when I sign in", then sign out and in | TezLoad runs | NOT TESTED |
+| 32 | Set a queue to "Put the PC to sleep" with a small download | A 60 second countdown, then sleep | NOT TESTED |
+| 33 | Do these checks once with Wayland and once with X11 (choose it at the sign-in) | No difference | NOT TESTED |

@@ -2,7 +2,7 @@
 
 Checked on 2026-12-27.
 
-## Section 3.3 facts
+## Facts about other programs
 | Claim | Result | Source |
 |---|---|---|
 | YouTube needs a JavaScript runtime | Confirmed. Deno is recommended, minimum 2.3.0. `--js-runtimes deno:PATH` is valid | yt-dlp wiki, EJS |
@@ -11,7 +11,7 @@ Checked on 2026-12-27.
 | `allowed_origins` cannot use wildcards | Confirmed | Chrome native messaging docs |
 | Chrome per-user registry key | Confirmed | Chrome native messaging docs |
 | Service workers stop when idle | Confirmed: after 30 seconds of inactivity, and globals are lost | Chrome service worker lifecycle docs |
-| Installer cannot silently install the extension | NOT CONFIRMED yet: the page fetched did not show the text. We follow the spec's safe route ("Load unpacked") anyway | Recheck in Phase 3 |
+| Installer cannot silently install the extension | NOT CONFIRMED: the page that was opened did not show the text. TezLoad uses the safe way ("Load unpacked"), so nothing depends on it | none |
 | Brave reads Chrome's host key | Its source does not change Chromium's lookup. We write its own key too. By hand: `docs/MANUAL_TESTS.md` | Brave source |
 | Edge registry key | Confirmed | Microsoft native messaging docs |
 | HTTP/2 shares one connection | Design rule: the client is created with `http2=False` | httpx default is HTTP/1.1 |
@@ -31,11 +31,12 @@ Checked on 2026-12-27.
   the right domains, which also stops cookies from leaking to other sites.
 
 ## Choices
-1. **Project folder** is `Tezload`. The package is still named `tezload`.
-2. **Python 3.12** in `.venv`. The machine's default `py` is 3.14, so always use the `.venv` path.
+1. **The package** is named `tezload`. The project folder can have any name.
+2. **Python 3.12** in `.venv`. The default Python of a PC can be another version, so always use the `.venv` path.
 3. **PySide6-Essentials** instead of full PySide6: smaller, and has all the Qt modules we need.
 4. **Test server** uses only the standard library, so it does not share bugs with httpx.
-5. **Tools**: the user approved yt-dlp, Deno, ffmpeg (project folder) and Inno Setup (per user) on 2026-12-27.
+5. **Tools**: yt-dlp, Deno, ffmpeg and Inno Setup are used inside the project folder. `packaging/build.py`
+   unpacks Inno Setup there by itself.
 6. **Windows Sandbox** is not on this PC. The clean-install test needs a new Windows user account,
    otherwise it is `NOT TESTED`.
 7. **Setting the file size** uses the Windows API on a sparse file. Python's `truncate()` writes every
@@ -45,7 +46,7 @@ Checked on 2026-12-27.
 9. **Saved logins** belong to one origin, such as `https://example.com:443`.
 10. **FTP and proxies**: an FTP link is refused while a proxy is set, so it can never quietly go around it.
 11. **Site logins** use HTTP Basic only. Digest logins are not supported.
-12. **The database** was built in Phase 1 instead of Phase 2, because crash recovery needs it.
+12. **The database** is part of the engine and not of the window, because crash recovery needs it.
 13. **Files without ETag and Last-Modified** can only be compared by size when resuming. Use a checksum
     when that matters.
 14. **SQLite uses `synchronous = FULL`**, so a power loss cannot bring back old positions for a new file.
