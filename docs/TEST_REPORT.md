@@ -2,7 +2,19 @@
 
 `PASS` is written only after the test was run and seen to pass.
 
-Not in this table: installing and uninstalling is NOT TESTED, because it needs permission first.
+## Installed app (2026-12-27, Windows 11, the real installer)
+
+| Step | Result | Evidence |
+|---|---|---|
+| Install | PASS | Silent run, exit code 0. A record of registry, services, drivers, tasks and folders before and after shows only the entries of TezLoad. The pages of the installer were not clicked through |
+| Launch | PASS | First window after 2.1 seconds, welcome steps finished |
+| Download, pause, resume | PASS | 60 MB over 8 connections, paused at 39%. All 8 continued from their saved bytes, SHA-256 matches |
+| Video | PASS | Three qualities listed, 432p H.264 with AAC sound saved (ffprobe). Local server |
+| Uninstall | NOT TESTED | Not done yet |
+| New Windows user account | NOT TESTED | Needs a second account |
+
+## Features
+
 What a person must check is in [MANUAL_TESTS.md](MANUAL_TESTS.md).
 
 | ID | Feature | Result | Evidence |

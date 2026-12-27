@@ -9,8 +9,11 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 @pytest.fixture(autouse=True)
 def private_home(tmp_path, monkeypatch):
-    """No test may touch the user's real TezLoad data."""
+    """No test may touch the user's real TezLoad data or the real Downloads folder."""
+    from tezload import config
+
     monkeypatch.setenv("TEZLOAD_HOME", str(tmp_path / "home"))
+    monkeypatch.setattr(config, "default_download_dir", lambda: tmp_path / "Downloads")
 
 
 @pytest.fixture

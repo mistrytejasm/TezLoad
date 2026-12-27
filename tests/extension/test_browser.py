@@ -221,13 +221,13 @@ def test_popup_options_and_links(browser, site, scheme):
     links = opened.value
     links.on("pageerror", lambda e: errors.append(str(e)))
     links.get_by_text("501 of 501 links shown").wait_for()
-    links.fill("#search", "49")
+    links.fill("#search", "49.zip")  # a port number can hold "49" too
     links.click("text=Select shown")
     links.screenshot(path=SHOTS / f"links-{scheme}.png")
     links.click("#send")
     message = wait_for(lambda: sent(worker, "add_links"))[0]
-    assert 0 < len(message["links"]) < 30
-    assert all("49" in link["url"] for link in message["links"])
+    assert len(message["links"]) == 5
+    assert all("49.zip" in link["url"] for link in message["links"])
     assert errors == []
 
 

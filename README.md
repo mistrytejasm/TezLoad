@@ -339,7 +339,9 @@ node --test tests/extension/*.mjs
 .venv/Scripts/python.exe packaging/build.py
 ```
 
-A test that is shown as skipped did not run, so it is not a pass. The extension keeps the same ID
+A test that is shown as skipped did not run, so it is not a pass. The tests in `tests/e2e` connect
+Chromium to a test copy of TezLoad and remove that connection afterwards. If TezLoad is installed and
+you use Chromium, press **Repair browser connection** after them. The extension keeps the same ID
 in every browser through a key in its manifest. The private key is not in this repository.
 
 ## 17. Known limits, and what is not tested
@@ -351,7 +353,7 @@ in [manual tests](docs/MANUAL_TESTS.md).
 - Real Chrome and real Brave. The extension was tested in Chromium, which both are built on.
 - The right-click menu and private windows in a real browser.
 - The icon next to the clock, Windows messages, and a real sleep or shutdown.
-- Installing and uninstalling, also on a new Windows user account.
+- Uninstalling, and installing on a new Windows user account. Installing on one laptop worked.
 - Video qualities above 432p. The way is the same, but only smaller test videos were used.
 - Losing the Wi-Fi and closing the lid on a real laptop.
 

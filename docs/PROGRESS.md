@@ -16,14 +16,16 @@ To continue: read this file and `docs/DESIGN.md`, then do the "Next" step.
   Tested with the real yt-dlp, Deno and ffmpeg against a local server, plus one live YouTube test.
 - Phase 2, window: `tezload/ui` with all dialogs, tray, light and dark look, English, Hindi and
   Gujarati. End-to-end tests with a real browser, host and app: `tests/e2e`.
-- Phase 6: the build of the app and the installer (`packaging/`). Installing is NOT TESTED yet.
+- Phase 6: the build of the app and the installer (`packaging/`). Installing works, uninstalling
+  is NOT TESTED yet.
 - The code review of phases 2 to 6 found 17 problems. All are fixed or written down below.
 - The review of the window code found 13 problems. All are fixed, each with a test
   (`tests/ui/test_window_review.py`).
 - `README.md`, `docs/USER_GUIDE.md`, `docs/MANUAL_TESTS.md` and `docs/TEST_REPORT.md`.
 
 ## Next
-- Test the installer: ask the user first. Then the checks in `docs/MANUAL_TESTS.md`.
+- The installer was run on the laptop: install, launch, download, pause, resume and video work.
+  Test the uninstaller (ask first, the user may be using the app). Then `docs/MANUAL_TESTS.md`.
 - The user decides about the new owner of the ffmpeg builds (see below).
 
 ## Known problems
