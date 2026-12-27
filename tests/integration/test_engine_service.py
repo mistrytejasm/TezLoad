@@ -397,12 +397,10 @@ def test_browser_messages(app, server, monkeypatch):
     assert app.ask("nope")["error"]["code"] == "unsupported_type"
     assert app.ask("add_download", url="file:///x")["error"]["code"] == "unsupported_url"
 
-    from tezload.media import probe
-
     go = threading.Event()
     formats = tuple(MediaFormat(str(n), "video", "mp4", height=n) for n in range(250))
 
-    async def fake(url, context, proxy=None):
+    async def fake(url, context=None):
         import asyncio
 
         await asyncio.to_thread(go.wait)
@@ -410,7 +408,7 @@ def test_browser_messages(app, server, monkeypatch):
             raise DownloadError(ErrorCode.PROTECTED, "This video is protected")
         return MediaInfo(url, "Title", formats=formats)
 
-    monkeypatch.setattr(probe, "probe_media", fake, raising=False)
+    monkeypatch.setattr(app.engine, "probe_media", fake)
     key = app.ask("probe_media", url="http://e.com/v")["data"]["probeId"]
     assert app.ask("media_formats", probeId=key, page=0)["data"]["state"] == "working"
     go.set()

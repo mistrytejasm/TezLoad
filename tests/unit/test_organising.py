@@ -1,4 +1,6 @@
+import asyncio
 import datetime as dt
+import time
 import uuid
 import winreg
 
@@ -6,6 +8,7 @@ import pytest
 
 from tezload.core import startup
 from tezload.core.categories import DEFAULTS, clean_extensions, find_category, folder_of
+from tezload.core.limiter import TokenBucket
 from tezload.core.models import Queue, Schedule
 from tezload.core.scheduler import Scheduler, check_schedule, is_open, last_action
 
@@ -107,3 +110,21 @@ def test_e3_start_with_windows_uses_one_value():
             assert winreg.QueryInfoKey(opened)[1] == 0
     finally:
         winreg.DeleteKey(winreg.HKEY_CURRENT_USER, key)
+
+
+async def test_a9_short_stalls_do_not_lower_the_speed():
+    bucket = TokenBucket(1_000_000)
+    began = time.monotonic()
+    for _ in range(5):
+        await asyncio.sleep(0.3)  # for example, a slow disk
+        for _ in range(6):
+            await bucket.take(50_000)
+    assert 1.4 <= time.monotonic() - began <= 1.75  # 1.5 MB at 1 MB/s
+
+
+async def test_a9_long_breaks_do_not_allow_a_big_burst():
+    bucket = TokenBucket(100_000)
+    bucket._last -= 60  # as if nothing was downloaded for a minute
+    began = time.monotonic()
+    await bucket.take(100_000)
+    assert time.monotonic() - began >= 0.45

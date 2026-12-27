@@ -281,27 +281,43 @@ async def test_a8_expired_redirect_target_is_renewed_alone(rig, server):
 # ---- A9 ----
 
 
+def time_downloads(rig):
+    """Seconds from the first "downloading" to the last "completed". Connecting is not counted."""
+    moments, keep = [], rig.manager.emit
+
+    def emit(event):
+        if isinstance(event, ev.StatusChanged):
+            moments.append((time.monotonic(), event.status))
+        keep(event)
+
+    rig.manager.emit = emit
+    return lambda: (
+        max(t for t, status in moments if status is Status.COMPLETED)
+        - min(t for t, status in moments if status is Status.DOWNLOADING)
+    )
+
+
+# 8 seconds are needed: a busy disk can delay the final save by half a second.
 @pytest.mark.parametrize("scope", ["global", "single"])
 async def test_a9_speed_limit(rig, server, scope):
     limit = 1_000_000
-    res = server.add("/a.bin", size=4_000_000)
+    res = server.add("/a.bin", size=8_000_000)
     if scope == "global":
         rig.manager.set_speed_limit(limit)
-    began = time.monotonic()
+    seconds = time_downloads(rig)
     item = await rig.get(server.url("/a.bin"), speed_limit=limit if scope == "single" else None)
-    speed = len(res.data) / (time.monotonic() - began)
     rig.check(item, res.data)
-    assert limit * 0.9 <= speed <= limit * 1.1
+    assert limit * 0.9 <= len(res.data) / seconds() <= limit * 1.1
 
 
 async def test_a9_global_limit_is_shared_and_can_change(rig, server):
-    server.add("/a.bin", size=2_000_000)
+    server.add("/a.bin", size=4_000_000)
     rig.manager.set_speed_limit(1_000_000)
-    began = time.monotonic()
+    seconds = time_downloads(rig)
     items = [await rig.add(server.url("/a.bin")) for _ in range(2)]
     for item in items:
         await rig.manager.wait(item.id)
-    assert 3.6 <= time.monotonic() - began <= 4.4
+    assert 7.2 <= seconds() <= 8.8
     rig.manager.set_speed_limit(1000)
     item = await rig.add(server.url("/a.bin"))
     await rig.reach(item, 1000)

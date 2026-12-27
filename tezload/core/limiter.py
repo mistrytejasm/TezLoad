@@ -5,7 +5,9 @@ import time
 
 
 class TokenBucket:
-    BURST_SECONDS = 0.1  # unused speed is kept for this long only
+    # Unused speed is kept for this long. It must be longer than a slow disk flush (0.4 seconds was
+    # measured), or a busy PC would download slower than the limit.
+    BURST_SECONDS = 0.5
 
     def __init__(self, rate: int | None = None):
         self._rate = rate or None
