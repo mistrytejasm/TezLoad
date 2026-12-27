@@ -33,6 +33,21 @@
 | A real Ubuntu desktop (tray, notifications, Wayland, keyring, sleep, shutdown) | NOT TESTED | No Ubuntu PC here |
 | Real Chrome and Brave on Ubuntu | NOT TESTED | Only Chromium was used |
 
+## Documentation audit (2026-12-27)
+
+The steps of the README were run in fresh copies of the project. Details: [DOCUMENTATION_AUDIT.md](DOCUMENTATION_AUDIT.md).
+
+| Step | Result | Evidence |
+|---|---|---|
+| Prepare and build on Windows | PASS | `TezLoad-Setup.exe`, 124.3 MB, in 4 minutes. This installer was not run |
+| Build of the `.deb` in Docker | PASS | 199.2 MB. Installed on Ubuntu 22.04, all parts load, removed |
+| All tests on Windows | PASS | Python: 684 passed, 1 skipped (only for Linux). Extension: 84 passed |
+| All tests on Ubuntu 22.04 | PASS | Python: 688 passed, 6 skipped (5 only for Windows, 1 needs Microsoft Defender). Extension: 84 passed |
+| Tests with the real internet (`-m live`) | NOT TESTED | Not run in this audit |
+| Endurance, 2 hours | NOT TESTED | The run did not finish: 243 files in 45 minutes with 50 to 70 MB of memory, then the PC slept |
+
+The four speed tests were run alone, as the last step.
+
 ## Features
 
 What a person must check is in [MANUAL_TESTS.md](MANUAL_TESTS.md).

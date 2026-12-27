@@ -40,6 +40,7 @@ continue a stopped download. It has no ads and no tracking, and it sends nothing
 - Download videos in the quality you choose, or only their sound.
 - Sort files into folders, use queues, and start downloads at a set time.
 - Limit the speed, add many links at once, and collect the files of a website.
+- Check a file with its MD5 or SHA-256, and save your list to a file.
 - English, Hindi and Gujarati. Light and dark look.
 
 **What it does not do:** it does not break copy protection (DRM), paywalls or logins. Download only
@@ -79,6 +80,8 @@ Something does not work? See [Common problems](#15-common-problems), or
 
 ## 2. What your laptop needs
 
+For Windows (for Ubuntu see [section 21](#21-ubuntu)):
+
 - Windows 10 (version 1809 or newer) or Windows 11, 64-bit.
 - About 400 MB of free space for TezLoad, and space for your downloads.
 - Chrome or Brave, if you want to catch downloads from the browser.
@@ -86,9 +89,9 @@ Something does not work? See [Common problems](#15-common-problems), or
 
 ## 3. Install TezLoad
 
-1. Open the [Releases page](https://github.com/mistrytejasm/TezLoad/releases), download `TezLoad-Setup.exe` from the newest
-   version, and double-click it. If no version is there yet, you can
-   [build the installer yourself](#16-for-developers).
+1. Open the [Releases page](https://github.com/mistrytejasm/TezLoad/releases), download `TezLoad-Setup.exe` from the
+   version marked **Latest**, and double-click it. (The versions with `ubuntu` in their name are for Ubuntu.)
+   You can also [build the installer yourself](#16-for-developers).
 2. Windows may show a blue window: **"Windows protected your PC"**. This is SmartScreen. It appears
    because the installer has no paid signature. If you got the file from this project, click
    **More info**, then **Run anyway**. If you got it from somewhere else, do not run it.
@@ -163,6 +166,13 @@ these windows, turn them off in **Tools > Settings > Downloads**.
    *You should see* the size after a moment, and whether it can be paused.
 2. Press **Download now**, or **Add to queue** for later.
 
+Under **More options** you can choose the connections, give a login, and paste a **checksum** (MD5 or
+SHA-256) from the website. TezLoad then checks the finished file, and a wrong file is not kept as
+finished.
+
+**Already there?** If the link is in your list or the file is in the folder, TezLoad asks: keep both, replace
+the file, continue the old download, or skip.
+
 **See the speed**
 
 | Where | What it shows |
@@ -174,7 +184,7 @@ these windows, turn them off in **Tools > Settings > Downloads**.
 Internet providers sell their speed in Mbit/s, so the network speed is shown in both units:
 12.5 MB/s is about 105 Mbit/s. If the network speed is much higher than the file speed, another
 program is using your internet. This is not a speed test: it shows what is used now, not the
-highest speed that you could get. TezLoad only reads the counter of Windows and sends nothing.
+highest speed that you could get. TezLoad only reads the counters of the system and sends nothing.
 
 To let the browser download a file itself, hold **Alt** while you click. If TezLoad is closed, the
 browser always downloads the file itself.
@@ -211,7 +221,7 @@ to the Recycle Bin.
 ![Choosing the quality of a video](docs/images/video.png)
 
 In the browser, press the **Download** button that appears on a video. TezLoad looks for the qualities
-as soon as the video starts, so the list is usually there when you click, and it stays there for the
+as soon as the video has loaded, so the list is usually there when you click, and it stays there for the
 next click. Pick a quality. *You should see* a TezLoad window with the quality, the size, the name and
 the folder. The download starts when you press **Download now**.
 
@@ -267,7 +277,18 @@ select some text first to get only the links in it. Then check the files you wan
 3. Press **Search the site**. *You should see* the files appear. **Stop** ends the search.
 4. Check the files you want and press **Add**.
 
-It stays on the same site, waits between requests, and follows the rules of the site (`robots.txt`).
+It waits between requests and always follows the rules of the site (`robots.txt`). At the start it stays on
+the same site and stops after 500 pages. You can change both.
+
+**Categories:** TezLoad sorts files into Compressed, Documents, Music, Video and Programs by their type.
+Change the types and folders, or add your own, with **Tools > Categories**.
+
+**Change a download:** pause it, right-click it and choose **Edit download** for its name, folder, queue,
+connections or checksum.
+
+**Save the list:** **File > Export list** writes your list to a file, and **File > Import list** reads it on this
+or another PC. Passwords and private downloads are not in it, but the links are, and a link can hold a secret
+key. So do not give the file to strangers. Unfinished downloads begin again from zero after an import.
 
 ## 12. All settings
 
@@ -299,6 +320,12 @@ extension: sites that always or never use TezLoad, file types, the smallest size
 videos, looking for qualities before you click (on at the start), and your sign-in for videos (off at
 the start).
 
+On Ubuntu some names are different, for example "Start TezLoad when I sign in", and the Defender setting is
+not there.
+
+**Private windows:** the extension works there only after you allow it. See the
+[user guide](docs/USER_GUIDE.md#private-windows).
+
 ## 13. Update TezLoad and the video tools
 
 **TezLoad**
@@ -327,7 +354,10 @@ are blocked at the moment ([why](#17-known-limits-and-what-is-not-tested)).
 | Your downloaded files | The folders you chose | **Always stay** |
 | Unfinished downloads (`.tezpart`) | The same folders | Stay. You can delete them |
 | Settings, list, saved logins, logs | `%LOCALAPPDATA%\TezLoad` and Credential Manager | Stay, unless you answer Yes |
-| The program and the video tools | `%LOCALAPPDATA%` | Removed |
+| The program | `%LOCALAPPDATA%\Programs\TezLoad` | Removed |
+| The video tools, with their updates | `%LOCALAPPDATA%\TezLoad\tools` | Removed |
+
+For Ubuntu see [section 21](#21-ubuntu).
 
 ## 15. Common problems
 
@@ -362,17 +392,21 @@ are blocked at the moment ([why](#17-known-limits-and-what-is-not-tested)).
 | `tests` | Tests. They use only local servers, except `-m live` |
 | `docs` | [Design](docs/DESIGN.md), [decisions](docs/DECISIONS.md), [protocol](docs/PROTOCOL.md), [contracts](docs/CONTRACTS.md) |
 
-You need Windows, Git Bash and [uv](https://docs.astral.sh/uv/). The extension tests also need Node.js,
-and the installer needs Inno Setup 6. Run these in the project folder:
+**On Windows** you need Git Bash and [uv](https://docs.astral.sh/uv/), and Node.js for the extension tests.
+The build gets Inno Setup by itself and unpacks it in `tools/inno`. For Ubuntu, see
+[section 21](#21-ubuntu). Run these in the project folder:
 
 ```bash
 # Prepare
 uv venv --python 3.12 .venv
 uv pip install --python .venv/Scripts/python.exe -r pyproject.toml --group dev
-.venv/Scripts/python.exe packaging/fetch_tools.py        # yt-dlp, Deno and ffmpeg, with checksums
-PLAYWRIGHT_BROWSERS_PATH=tools/browsers .venv/Scripts/python.exe -m playwright install chromium
+.venv/Scripts/python.exe packaging/fetch_tools.py        # yt-dlp, Deno and ffmpeg, into build/tools
+mkdir -p tools/bin && cp build/tools/* tools/bin/        # here the app and the tests look for them
+export PLAYWRIGHT_BROWSERS_PATH="$PWD/tools/browsers"    # also needed in every new terminal for the tests
+.venv/Scripts/python.exe -m playwright install chromium
 
-# Run
+# Run. TEZLOAD_HOME keeps the list and settings away from an installed TezLoad
+export TEZLOAD_HOME="$PWD/build/home"
 .venv/Scripts/python.exe -m tezload.app
 .venv/Scripts/python.exe -m tezload.cli --help
 
@@ -385,10 +419,41 @@ node --test tests/extension/*.mjs
 .venv/Scripts/python.exe packaging/build.py
 ```
 
-A test that is shown as skipped did not run, so it is not a pass. The tests in `tests/e2e` connect
-Chromium to a test copy of TezLoad and remove that connection afterwards. If TezLoad is installed and
-you use Chromium, press **Repair browser connection** after them. The extension keeps the same ID
-in every browser through a key in its manifest. The private key is not in this repository.
+The **command line** is only in the source, not in the installed app. It works without the window, but not at the same time as the window with the same data folder
+(only `list` and `login` do):
+
+| Command after `-m tezload.cli` | What it does |
+|---|---|
+| `add LINK` | Downloads a link. Options: `-o` folder, `-n` name, `-c` connections, `--checksum`, `--user`, `--limit 2M`, `--proxy` |
+| `list` | Shows all downloads with their numbers |
+| `resume 5`, `restart 5` | Continues number 5, or starts it from zero |
+| `refresh 5 LINK` | Gives number 5 a new link |
+| `remove 5` | Removes it from the list. With `--delete-file` also the file |
+| `login SITE` | Saves a login. With `--forget` it is deleted |
+
+These **environment variables** change where the programs look:
+
+| Name | What it does |
+|---|---|
+| `TEZLOAD_HOME` | Another data folder: list, settings, logs, updated tools |
+| `TEZLOAD_TOOLS` | A folder with yt-dlp, Deno, ffmpeg and ffprobe that is used first |
+| `PLAYWRIGHT_BROWSERS_PATH` | Where the tests find Chromium. `tests/e2e` does not work without it |
+| `TEZLOAD_APP` | `tests/e2e` then tests the app in this folder and not the source |
+
+`packaging/build.py --app-only` stops before the installer. The finished files are in `build/app/TezLoad`.
+
+A test that is shown as skipped did not run, so it is not a pass. A few tests measure speed and time. If one of
+them fails on a busy PC, run it again alone. The tests in `tests/e2e` connect
+Chromium to a test copy of TezLoad and remove that connection afterwards. On Windows they refuse to start when an
+installed TezLoad is already connected to Chromium. Then remove that connection first, and press **Repair browser
+connection** in TezLoad after the tests:
+
+```bash
+MSYS_NO_PATHCONV=1 reg delete 'HKCU\Software\Chromium\NativeMessagingHosts\com.tezload.host' /f
+```
+
+The extension keeps the same ID in every browser through a key in its manifest. The private key is not in this
+repository.
 
 ## 17. Known limits, and what is not tested
 
@@ -403,12 +468,15 @@ in [manual tests](docs/MANUAL_TESTS.md).
 - Uninstalling while TezLoad is running, and deleting the settings during it. A normal uninstall worked.
 - Video qualities above 1080p. They are listed, but no such file was downloaded in a test.
 - Losing the Wi-Fi and closing the lid on a real laptop.
+- A real Ubuntu desktop. Ubuntu was tested in Docker, with a virtual screen.
+- A long run of two hours. The last try was stopped after about 45 minutes.
 
 **Known limits**
 - The installer has no signature, so SmartScreen may warn.
 - Updates of `ffmpeg` are blocked: its project moved to a new owner on GitHub, and a person must
   approve that first. The included version works.
 - With several videos at the same time, the speed limit counts for each video.
+- The installed app writes no log of its own errors, only a short log of the browser connection.
 - After a power cut, a half-finished video can be damaged. Restart it. Normal files are safe.
 - Unfinished private downloads are deleted when TezLoad closes.
 - If you stop a Windows shutdown, TezLoad may already be closed. Everything is saved.
@@ -425,7 +493,7 @@ Did you find a mistake, or is something hard to understand? Please tell us. Ever
 3. Press [New issue](https://github.com/mistrytejasm/TezLoad/issues/new/choose) and fill in the form:
    what you did, what you expected, and what happened. You need a free GitHub account.
 
-Add the version of TezLoad (**Help > About TezLoad**), your Windows version and your browser. A
+Add the version of TezLoad (**Help > About**), your Windows or Ubuntu version, and your browser. A
 screenshot helps a lot.
 
 **Do not post** passwords, cookies, or private links. Issues can be read by other people. Hide such
@@ -496,10 +564,11 @@ website. Their names belong to their owners. This section is information, not le
 ## 21. Ubuntu
 
 TezLoad runs on 64-bit Ubuntu 22.04 and newer (Intel and AMD, not ARM). The Ubuntu version is new, so
-please [report](#18-report-a-problem) what does not work.
+please [report](#18-report-a-problem) what does not work. It needs about 600 MB of free space.
 
 **Install**
-1. Open the [Releases page](https://github.com/mistrytejasm/TezLoad/releases) and download the file that ends in `_amd64.deb`.
+1. Open the [Releases page](https://github.com/mistrytejasm/TezLoad/releases) and download the file that ends in `_amd64.deb`. It is in
+   the version with `ubuntu` in its name, marked **Pre-release**.
 2. Open a terminal in the folder of the file and run:
    ```bash
    sudo apt install ./tezload_*_amd64.deb
@@ -522,19 +591,36 @@ because they are shut off from other programs. The Chromium of Ubuntu is a Snap.
 |---|---|
 | Program | `/opt/tezload` |
 | Settings, list and logs | `~/.local/share/tezload` |
-| Saved logins | The keyring of your desktop |
+| Saved logins | The keyring of your desktop. Without one, logins cannot be saved |
+| Updated video tools | `~/.local/share/tezload/tools` |
 | Scan with Microsoft Defender | Not there |
 | Opening a downloaded program or script | TezLoad always asks first |
 | Icon next to the clock | Needs the AppIndicator extension. Ubuntu has it, plain GNOME does not |
 
 **Update:** install the newer `.deb` file in the same way. TezLoad saves everything and closes first.
 
-**Uninstall:** `sudo apt remove tezload`. Your downloads and settings stay. To delete the settings too,
-delete the folder `~/.local/share/tezload`.
+**Uninstall:** `sudo apt remove tezload`. Your downloads and settings stay. To delete the rest too:
 
-**Build it yourself.** Everything runs in Docker, so nothing is installed on your PC:
+| What | Where |
+|---|---|
+| Settings, list, logs, updated tools | The folder `~/.local/share/tezload` |
+| Start at sign-in, if you had it on | `~/.config/autostart/tezload.desktop` |
+| Connection to the browsers | `com.tezload.host.json` in the folder `NativeMessagingHosts` of each browser, for example in `~/.config/google-chrome` |
+| Saved logins | Entries with `TezLoad:` in their name, in the program that manages your keyring |
+
+**Build it yourself.** Everything runs in Docker, so nothing else is installed on your PC. The image needs about
+3 GB. Run this in the project folder:
 ```bash
 docker build -t tezload-ubuntu -f packaging/linux/Dockerfile .
 docker run --rm --init -v "$PWD:/work" tezload-ubuntu python packaging/build.py
 ```
-The result is `dist/tezload_VERSION_amd64.deb`.
+The result is `dist/tezload_VERSION_amd64.deb`. The tests also run in Docker, after the build:
+```bash
+docker run --rm --init --shm-size 512m -v "$PWD:/work" -e TEZLOAD_TOOLS=/work/build/tools tezload-ubuntu python -m pytest -q -rs
+docker run --rm --init -v "$PWD:/work" tezload-ubuntu sh -c 'node --test tests/extension/*.mjs'
+```
+
+- In Git Bash on Windows, run `export MSYS_NO_PATHCONV=1` first. Without it, Docker gets a wrong folder and says
+  that `packaging/build.py` does not exist.
+- On Ubuntu, the new files belong to `root`. Take them back with `sudo chown -R "$USER" build dist tools`.
+- Use another copy of the project than for the Windows build, because both write into `build`.

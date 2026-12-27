@@ -28,7 +28,7 @@ body:
     id: version
     attributes:
       label: Version of TezLoad
-      description: "Help > About TezLoad"
+      description: "Help > About"
     validations:
       required: true
   - type: input
