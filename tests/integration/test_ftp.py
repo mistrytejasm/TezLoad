@@ -1,6 +1,10 @@
 """Feature A10: FTP with resume."""
 
+import shutil
+import ssl
+import subprocess
 import time
+from pathlib import Path
 
 import pytest
 
@@ -86,3 +90,63 @@ async def test_speed_limit_and_proxy_rule(rig, ftp):
     count = len(ftp.commands)
     assert (await rig.get(ftp.url(LINK))).error_code is ErrorCode.UNSUPPORTED
     assert len(ftp.commands) == count
+
+
+# ---- FTPS ----
+
+
+@pytest.fixture(scope="module")
+def certificate(tmp_path_factory):
+    """A throwaway certificate for 127.0.0.1, made with the openssl that comes with Git."""
+    folder = tmp_path_factory.mktemp("tls")
+    git = shutil.which("git")
+    tool = shutil.which("openssl") or next(
+        (str(p) for p in Path(git or "").parents[1].glob("usr/bin/openssl.exe")), None
+    )
+    if not tool:
+        pytest.skip("openssl is not available")
+    names = ["-subj", "//CN=test" if tool.endswith(".exe") else "/CN=test"]
+    subprocess.run(
+        [tool, "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "2", *names]
+        + ["-addext", "subjectAltName=IP:127.0.0.1"]
+        + ["-keyout", str(folder / "key.pem"), "-out", str(folder / "cert.pem")],
+        check=True,
+        capture_output=True,
+    )
+    return folder
+
+
+@pytest.fixture
+def ftps(certificate):
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    context.load_cert_chain(certificate / "cert.pem", certificate / "key.pem")
+    with FtpServer(("raj", "pw"), context) as srv:
+        srv.files["a.bin"] = DATA
+        yield srv
+
+
+def secure(srv):
+    return srv.url("a.bin", "raj:pw@").replace("ftp://", "ftps://")
+
+
+async def test_ftps_download_pause_and_resume(rig, ftps, certificate, monkeypatch):
+    trusted = ssl.create_default_context(cafile=certificate / "cert.pem")
+    monkeypatch.setattr("tezload.engine.ftp_task.tls_context", lambda: trusted)
+    ftps.rate = 1_000_000
+    item = await rig.add(secure(ftps))
+    for turn in (1, 2, 3):
+        await rig.reach(item, turn * 300_000)
+        await rig.manager.pause(item.id)
+        await rig.manager.resume(item.id)
+    ftps.rate = None
+    await rig.manager.wait(item.id)
+    rig.check(item, DATA)
+    assert ftps.encrypted_files >= 2
+    names = [name for name, _ in ftps.commands]
+    assert names.index("AUTH") < names.index("PASS")  # the password was sent encrypted
+
+
+async def test_ftps_refuses_an_unknown_certificate(rig, ftps):
+    item = await rig.get(secure(ftps))
+    assert item.status is Status.FAILED and "certificate" in item.error_text
+    assert "PASS" not in [name for name, _ in ftps.commands]

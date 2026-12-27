@@ -13,7 +13,7 @@
 | A7 | Auto retry | PASS | Dropped connections, 429, 503, `Retry-After`, giving up (tests/integration/test_http.py) |
 | A8 | Refresh expired link | PASS | New link checked first; wrong files refused; continues without starting again (tests/integration/test_http.py) |
 | A9 | Speed limit | PASS | Global, single and shared limits, all within 10% (tests/integration/test_http.py) |
-| A10 | FTP, proxy, site logins | PASS | FTP resume and login (test_ftp.py); HTTP and SOCKS5 proxy, site logins (test_http.py). Local servers only. FTPS: NOT TESTED, no local FTPS server yet |
+| A10 | FTP, proxy, site logins | PASS | FTP resume and login (test_ftp.py); HTTP and SOCKS5 proxy, site logins (test_http.py). FTPS with resume and certificate check (test_ftp.py). Local servers only |
 | A11 | Checksum | PASS | MD5 and SHA-256, right and wrong (tests/integration/test_http.py) |
 | B1 | Categories | NOT TESTED | Not built yet |
 | B2 | Queues | NOT TESTED | Not built yet |

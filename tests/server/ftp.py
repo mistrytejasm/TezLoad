@@ -12,7 +12,7 @@ class _Handler(socketserver.StreamRequestHandler):
 
     def handle(self):
         srv = self.server.owner
-        user, allowed, rest, passive = "", srv.login is None, 0, None
+        user, allowed, rest, passive, private = "", srv.login is None, 0, None, False
         self.say("220 ready")
         try:
             while line := self.rfile.readline():
@@ -25,6 +25,13 @@ class _Handler(socketserver.StreamRequestHandler):
                 elif command == "PASS":
                     allowed = srv.login is None or (user, value) == srv.login
                     self.say("230 welcome" if allowed else "530 wrong login")
+                elif command == "AUTH" and srv.tls:
+                    self.say("234 go on")
+                    self.wfile.flush()
+                    self.secure(srv.tls.wrap_socket(self.connection, server_side=True))
+                elif command in ("PBSZ", "PROT") and srv.tls:
+                    private = private or value == "P"
+                    self.say("200 ok")
                 elif command == "QUIT":
                     self.say("221 bye")
                     return
@@ -55,16 +62,23 @@ class _Handler(socketserver.StreamRequestHandler):
                     else:
                         self.say(f"227 ok (127,0,0,1,{port >> 8},{port & 255})")
                 elif command == "RETR":
-                    self.send_file(srv, srv.files[value][rest:], passive)
+                    self.send_file(srv, srv.files[value][rest:], passive, private)
                     rest = 0
                 else:
                     self.say("502 not supported")
         except (ConnectionError, OSError):
             pass
 
-    def send_file(self, srv, data, passive):
+    def secure(self, sock):
+        self.connection = self.request = sock
+        self.rfile, self.wfile = sock.makefile("rb"), sock.makefile("wb", 0)
+
+    def send_file(self, srv, data, passive, private):
         self.say("150 here it comes")
         conn, _ = passive.accept()
+        if private:
+            conn = srv.tls.wrap_socket(conn, server_side=True)
+            srv.encrypted_files += 1
         passive.close()
         limit = len(data)
         if srv.drop_times > 0 and srv.drop_after < limit:
@@ -89,7 +103,9 @@ class _Tcp(socketserver.ThreadingTCPServer):
 
 
 class FtpServer:
-    def __init__(self, login=None):
+    def __init__(self, login=None, tls=None):
+        self.tls = tls  # an ssl.SSLContext makes AUTH TLS available
+        self.encrypted_files = 0
         self.files: dict[str, bytes] = {}
         self.login = login
         self.can_resume = self.has_size = True

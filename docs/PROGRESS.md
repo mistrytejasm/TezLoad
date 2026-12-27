@@ -7,12 +7,17 @@ To continue: read this file and `docs/DESIGN.md`, then do the "Next" step.
   local test server, empty app window.
 - Phase 1: engine features A1 to A11, database, saved logins, command line (`tezload/cli.py`).
 
-## In progress
-- Nothing.
+- Phase 2, engine side: queues, scheduler, categories, settings, export and import, browser requests
+  (`core/engine.py`, `core/service.py`). Contracts: `docs/CONTRACTS.md`, `core/api.py`.
+
+## In progress (all at the same time, in separate folders)
+- `tezload/ui` (Phase 2, E6, E9, E10), `tezload/ipc` + `native_host` + `extension` (Phase 3),
+  `tezload/media` + `tezload/grabber` (Phases 4 and 5), `packaging` (Phase 6).
+- The build runs through all phases without stopping. Checks by hand go to `docs/MANUAL_TESTS.md`.
 
 ## Next
-- Phase 2: main window, dialogs, B1 to B8, E1 to E5. The database already exists. The manager starts
-  downloads at once for now; queues (B2) must limit how many run together.
+- Join the parts, write the end-to-end browser test (`tests/e2e`), review, fix, build the installer,
+  then write `README.md` from the finished app.
 
 ## Known problems
 - HLS and DASH test media are not generated yet. They need ffmpeg, which arrives in Phase 4.
@@ -21,7 +26,7 @@ To continue: read this file and `docs/DESIGN.md`, then do the "Next" step.
 - No Windows Sandbox on this PC, so the clean-install test needs a new Windows user account.
 - A disk flush can pause all downloads for 0.1 to 0.4 seconds at very high speeds (measured). No
   data risk. Moving writes to a helper thread would fix it, if it ever matters.
-- FTPS is built but NOT TESTED. HTTP Digest logins are not supported.
+- HTTP Digest logins are not supported.
 - After an app restart, downloads that need browser cookies must get them from the extension again.
 
 ## Git
