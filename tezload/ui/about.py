@@ -55,6 +55,9 @@ class AboutDialog(Dialog):
         close = button(tr("button.close"), self.accept, "primary")
         close.setDefault(True)
         self.footer(None, close)
+        # Qt forgets the extra lines of long texts, and would squeeze the rows of the table.
+        self.ensurePolished()
+        self.setMinimumHeight(self.layout().totalHeightForWidth(self.minimumWidth()))
 
 
 class ShortcutsDialog(Dialog):

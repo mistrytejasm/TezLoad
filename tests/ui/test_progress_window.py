@@ -1,10 +1,13 @@
 """The window of one download, and removing everything."""
 
 import pytest
+from PySide6.QtWidgets import QLabel
 
 from tests.ui.fake import MB, make_download, make_segments
+from tezload.branding import AUTHOR
 from tezload.core import events as ev
 from tezload.core.models import LinkInfo, OnDuplicate, Status
+from tezload.ui.about import AboutDialog
 from tezload.ui.model import Filter
 from tezload.ui.widgets import Question
 
@@ -146,6 +149,15 @@ def test_remove_all_asks_and_can_delete_the_files(window, control, service):
     ask.buttons["remove"].click()
     assert {call[0] for call in service.named("remove")} == everything
     assert all(call[1] for call in service.named("remove"))
+
+
+def test_about_names_the_author_and_cuts_no_line(app, qtbot):
+    dialog = AboutDialog()
+    qtbot.addWidget(dialog)
+    dialog.show()
+    texts = [found for found in dialog.findChildren(QLabel) if found.text()]
+    assert any(AUTHOR in found.text() for found in texts)
+    assert all(found.height() >= found.fontMetrics().height() for found in texts)
 
 
 def test_remove_all_follows_the_filter(window, control, service):
